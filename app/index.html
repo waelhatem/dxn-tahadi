@@ -8892,6 +8892,8 @@ window.switchTab=switchTab;window.dxnNavGoBack=dxnNavGoBack;window.dxnNavGoForwa
 <script src="../training-ai-grader.js"></script>
 <script src="../training-question-manager.js"></script>
 <script src="/device-mode.js" defer></script>
+<link rel="stylesheet" href="./member-tree.css?v=20261215">
+<script src="./member-tree.js?v=20261215" defer></script>
 <style id="team-sponsor-link-v1">
 .team-sponsor-tab{position:relative}
 .team-sponsor-panel{position:fixed;inset:0;background:#0008;z-index:120;display:none;align-items:center;justify-content:center;padding:18px}
@@ -8922,12 +8924,12 @@ window.switchTab=switchTab;window.dxnNavGoBack=dxnNavGoBack;window.dxnNavGoForwa
   const RPC='/api/rpc';
   const sessionToken=()=>String(localStorage.getItem('dxn_session')||'').trim();
 
-  async function rpc(fn,args){
+  async function rpc(fn,args,signal){
     const r=await fetch(RPC,{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({fn,args:args||{}}),
-      cache:'no-store'
+      cache:'no-store',signal
     });
     const tx=await r.text();
     let d=null;
@@ -8963,8 +8965,9 @@ window.switchTab=switchTab;window.dxnNavGoBack=dxnNavGoBack;window.dxnNavGoForwa
         '<div class="team-member-lookup">'+
           '<div class="team-member-input-row">'+
             '<button type="button" class="team-member-search" id="teamMemberSearch">🔄 تحميل فريقي من سجل DXN</button>'+
+            '<button type="button" id="teamTreeButton" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M12 8v4m-7 4v-2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2"/></svg>شجرة العضو</button>'+
           '</div>'+
-          '<div class="team-member-hint">لا تحتاج إلى إدخال رقم العضوية. النظام يحدد جذر فريقك تلقائيًا من الحساب الحالي.</div>'+
+          '<div class="team-member-hint">يُحمّل فريقك تلقائيًا. اختر «شجرة العضو» لتتبّع الرعاة من أي عضو في فريقك حتى حسابك.</div>'+
         '</div>'+
         '<input id="teamMemberNumber" type="hidden" value="">'+
         '<div id="teamMemberStatus" class="team-member-status hidden"></div>'+
@@ -9006,6 +9009,7 @@ window.switchTab=switchTab;window.dxnNavGoBack=dxnNavGoBack;window.dxnNavGoForwa
     panel.addEventListener('click',e=>{if(e.target===panel)close()});
     panel.querySelector('#teamMemberClose').onclick=close;
     panel.querySelector('#teamMemberSearch').onclick=()=>loadTeam(panel);
+    panel.querySelector('#teamTreeButton').onclick=()=>window.openTeamMemberTree(panel,rpc,sessionToken);
 
     let zoom=1;
     const applyZoom=()=>{

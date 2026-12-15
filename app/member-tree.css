@@ -1,0 +1,300 @@
+/* «فريقي» — only the trigger and the native tree dialog use these styles. */
+#teamMemberPanel #teamTreeButton,
+#teamTreeDialog button{
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  margin:0;
+  font-weight:800;
+  white-space:nowrap;
+  transition:background-color .16s,box-shadow .16s;
+}
+#teamMemberPanel #teamTreeButton svg,
+#teamTreeDialog svg{
+  width:21px;
+  height:21px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.85;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:none;
+}
+#teamMemberPanel #teamTreeButton{
+  color:#104b35;
+  background:#f8e5ad;
+  border:1px solid #e3c371;
+  padding:10px 21px;
+}
+#teamMemberPanel #teamTreeButton:hover{background:#f6da8a}
+#teamMemberPanel #teamTreeButton:focus-visible,
+#teamTreeDialog :focus-visible{outline:3px solid #36a98b;outline-offset:2px}
+body:has(#teamTreeDialog[open]){overflow:hidden}
+
+#teamTreeDialog{
+  margin:auto;
+  padding:0;
+  width:min(560px,calc(100vw - 24px));
+  max-width:none;
+  max-height:calc(100vh - 32px);
+  max-height:calc(100dvh - 32px);
+  background:#fff;
+  border:0;
+  border-radius:24px;
+  color:#103e34;
+  box-shadow:0 32px 100px #022b2655;
+  text-align:right;
+  font:600 15px/1.55 'DXN Cairo',Tahoma,Arial,sans-serif;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+#teamTreeDialog[open]{display:flex;flex-direction:column}
+#teamTreeDialog::backdrop{background:rgb(7 36 31 / 59%);backdrop-filter:blur(5px)}
+#teamTreeDialog [hidden]{display:none!important}
+#teamTreeDialog .mt-header{
+  flex:none;
+  display:flex;
+  align-items:center;
+  gap:13px;
+  background:
+    radial-gradient(ellipse 125px 125px at 15% 145%,transparent 69%,#f2d58b2e 70%,transparent 71%),
+    radial-gradient(ellipse 170px 170px at 15% 145%,transparent 69%,#f2d58b22 70%,transparent 71%),
+    linear-gradient(120deg,#107769,#0d5942 62%,#0b4437);
+  padding:17px 22px;
+  color:#fff;
+}
+#teamTreeDialog .mt-symbol,
+#teamTreeDialog .mt-avatar{
+  width:48px;
+  height:48px;
+  border-radius:50%;
+  flex:none;
+  display:grid;
+  place-items:center;
+}
+#teamTreeDialog .mt-symbol{color:#ffdf95;background:#ffffff12;border:1px solid #ffdf9566}
+#teamTreeDialog .mt-symbol svg{width:26px;height:26px}
+#teamTreeDialog h2{margin:0;font-size:22px;font-weight:850;color:inherit;line-height:1.4}
+#teamTreeDialog p{margin:3px 0 0;color:#d9f2e9;font-size:13px}
+#teamTreeDialog .mt-close{
+  background:#ffffff15;
+  border:1px solid #ffffff38;
+  border-radius:50%;
+  min-height:40px;
+  width:40px;
+  flex:none;
+  padding:0;
+  color:#fff;
+  margin-inline-start:auto;
+}
+#teamTreeDialog .mt-close:hover{background:#ffffff35}
+#teamTreeDialog form{flex:none;padding:14px 22px 19px;margin:0}
+#teamTreeDialog label{display:block;font-size:13px;font-weight:800;margin:0 0 6px}
+#teamTreeDialog .mt-fields{display:flex;gap:10px}
+#teamTreeDialog .mt-field{position:relative;flex:1;min-width:0}
+#teamTreeDialog #mtNumber{
+  width:100%;
+  margin:0;
+  padding:6px 34px;
+  background:#fff!important;
+  border:1.5px solid #b7cec8!important;
+  border-radius:12px;
+  height:48px;
+  font-size:18px;
+  letter-spacing:.09em;
+  color:#153f36;
+  font-weight:750;
+  text-align:center;
+  outline:none;
+  box-shadow:none;
+}
+#teamTreeDialog #mtNumber::placeholder{font-weight:550;letter-spacing:normal;color:#627e76;font-size:15px}
+#teamTreeDialog #mtNumber:focus{border-color:#138368!important;box-shadow:0 0 0 3px #1383681c}
+#teamTreeDialog #mtNumber[aria-invalid="true"]{border-color:#bf6939!important}
+#teamTreeDialog .mt-clear{
+  position:absolute;
+  left:2px;
+  top:3px;
+  width:34px;
+  min-height:42px;
+  background:transparent;
+  padding:0;
+  color:#48756a;
+}
+#teamTreeDialog .mt-submit{background:#0b654f;color:white;font-size:14px;padding:9px 18px}
+#teamTreeDialog .mt-submit:hover{background:#094a39}
+#teamTreeDialog .mt-submit:disabled{opacity:.68;cursor:wait}
+#teamTreeDialog .mt-submit svg{width:18px;height:18px}
+#teamTreeDialog .mt-feedback{
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:0 22px;
+  font-size:13px;
+  font-weight:750;
+}
+#teamTreeDialog #mtMessage:not(:empty){margin:-3px 0 13px}
+#teamTreeDialog #mtMessage[data-state="warning"]{color:#9b4517}
+#teamTreeDialog #mtMessage[data-state="success"]{color:#11664e}
+#teamTreeDialog .mt-jump{display:flex;gap:6px;margin:-10px 0 6px}
+#teamTreeDialog .mt-jump button{
+  width:36px;
+  min-height:34px;
+  background:#e6f2ec;
+  color:#0b5b49;
+  padding:0;
+  border-radius:10px;
+}
+#teamTreeDialog .mt-jump svg{width:17px;height:17px}
+
+#teamTreeDialog .mt-view{
+  flex:1 1 auto;
+  min-height:112px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  border-top:1px solid #dfece6;
+  outline-offset:-4px;
+  background:
+    radial-gradient(circle,#2f806219 .9px,transparent 1px) 50% 0/18px 18px,
+    linear-gradient(180deg,#fcfaf2,#f4f9fa 45%,#edf8f3);
+  scrollbar-color:#99c6b5 transparent;
+  scrollbar-width:thin;
+}
+#teamTreeDialog .mt-list{
+  width:min(456px,100%);
+  margin:0 auto;
+  padding:18px 14px 20px;
+  list-style:none;
+  display:flex;
+  flex-direction:column-reverse;
+}
+#teamTreeDialog .mt-node{
+  --ink:#1656a2;
+  --tint:#e5f0ff;
+  --edge:#c4d9ef;
+  position:relative;
+  padding:0;
+  margin:0;
+  list-style:none;
+}
+#teamTreeDialog .mt-node[data-tone="1"]{--ink:#6747ad;--tint:#f0eaff;--edge:#d8cff0}
+#teamTreeDialog .mt-node[data-tone="2"]{--ink:#9d415f;--tint:#fce8ee;--edge:#f2cedb}
+#teamTreeDialog .mt-node[data-tone="3"]{--ink:#0b697a;--tint:#d9f3f5;--edge:#b8e1e3}
+#teamTreeDialog .mt-root{--ink:#825213;--tint:#fbe7b3;--edge:#e1bc69}
+#teamTreeDialog .mt-selected{--ink:#0b624b;--tint:#d0f3df;--edge:#0b674e}
+#teamTreeDialog .mt-node:not(:last-child){margin-top:24px}
+#teamTreeDialog .mt-node .mt-link{
+  width:48px;
+  height:24px;
+  position:absolute;
+  left:50%;
+  bottom:100%;
+  color:var(--ink);
+  transform:translateX(-50%);
+}
+#teamTreeDialog .mt-card{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:9px 13px;
+  border:1px solid var(--edge);
+  background:#fff;
+  color:#183a3a;
+  border-radius:16px;
+  box-shadow:0 3px 9px #1742370a;
+}
+#teamTreeDialog .mt-avatar{
+  background:var(--tint);
+  color:var(--ink);
+  width:40px;
+  height:40px;
+  font-size:19px;
+  font-weight:800;
+}
+#teamTreeDialog .mt-info{flex:1;min-width:0}
+#teamTreeDialog .mt-name{
+  display:block;
+  font-size:15px;
+  font-weight:800;
+  text-align:right;
+  overflow-wrap:anywhere;
+  line-height:1.43;
+}
+#teamTreeDialog .mt-meta{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  flex-wrap:wrap;
+  margin-top:2px;
+  color:#516862;
+  font:600 13px/1.45 'DXN Cairo',Tahoma,sans-serif;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.045em;
+}
+#teamTreeDialog .mt-rank:not(:empty){
+  border-right:1px solid currentColor;
+  padding-right:8px;
+  font-size:12px;
+  line-height:1;
+  color:var(--ink);
+  font-weight:800;
+}
+#teamTreeDialog .mt-role{
+  color:var(--ink);
+  background:var(--tint);
+  font-size:12px;
+  padding:4px 10px;
+  font-weight:800;
+  border-radius:20px;
+  text-align:center;
+}
+#teamTreeDialog .mt-root .mt-card{background:linear-gradient(110deg,#fff7df,#fffdfa);box-shadow:0 4px 14px #93671712}
+#teamTreeDialog .mt-root .mt-avatar{background:#f8dd95}
+#teamTreeDialog .mt-root .mt-name{color:#664513;font-size:17px}
+#teamTreeDialog .mt-selected .mt-card{background:linear-gradient(110deg,#0a594b,#10765a);color:#fff;box-shadow:0 5px 13px #0e604823}
+#teamTreeDialog .mt-selected .mt-meta,
+#teamTreeDialog .mt-selected .mt-rank{color:#ddf7ed}
+#teamTreeDialog .mt-selected .mt-avatar{background:#ffffff24;color:white}
+
+@media (prefers-reduced-motion:no-preference){
+  #teamTreeDialog .mt-node{animation:mt-reveal .28s ease-out both;animation-delay:calc(var(--step) * 68ms)}
+  @keyframes mt-reveal{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+}
+@media(max-width:520px){
+  #teamTreeDialog{width:calc(100vw - 16px);border-radius:19px;max-height:calc(100dvh - 16px)}
+  #teamTreeDialog .mt-header{padding:14px;gap:10px}
+  #teamTreeDialog .mt-symbol{width:41px;height:41px}
+  #teamTreeDialog h2{font-size:20px}
+  #teamTreeDialog p{font-size:12px}
+  #teamTreeDialog form{padding:12px 14px 16px}
+  #teamTreeDialog .mt-fields{gap:8px}
+  #teamTreeDialog .mt-submit{padding:8px 13px;font-size:13px;gap:5px}
+  #teamTreeDialog #mtNumber{padding:6px 26px;font-size:17px;letter-spacing:.045em}
+  #teamTreeDialog .mt-clear{width:28px}
+  #teamTreeDialog .mt-feedback{padding:0 14px}
+  #teamTreeDialog .mt-list{padding:14px 10px}
+  #teamTreeDialog .mt-card{padding:9px;gap:8px;border-radius:13px}
+  #teamTreeDialog .mt-avatar{width:34px;height:34px;font-size:16px}
+  #teamTreeDialog .mt-name{font-size:14px}
+  #teamTreeDialog .mt-role{padding:4px 7px;font-size:11px}
+  #teamTreeDialog .mt-node:not(:last-child){margin-top:22px}
+  #teamTreeDialog .mt-node .mt-link{height:22px}
+}
+@media(max-width:370px){
+  #teamTreeDialog .mt-submit svg,#teamTreeDialog .mt-symbol{display:none}
+  #teamTreeDialog .mt-card{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  #teamTreeDialog .mt-avatar{grid-row:1/3}
+  #teamTreeDialog .mt-role{grid-column:2;justify-self:start;padding:1px 7px}
+  #teamTreeDialog .mt-meta{font-size:12px}
+  #teamTreeDialog .mt-submit{padding:7px}
+}
+@media(max-height:540px){
+  #teamTreeDialog .mt-header{padding-block:7px}
+  #teamTreeDialog .mt-header p,#teamTreeDialog .mt-symbol{display:none}
+  #teamTreeDialog form{padding-block:6px 10px}
+  #teamTreeDialog #mtMessage:not(:empty){margin:0 0 7px}
+  #teamTreeDialog .mt-jump{margin-top:0}
+}

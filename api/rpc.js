@@ -180,6 +180,92 @@ async function directPrivateUserSearchFallback(args){
 }
 
 
+const WAEL_TEAM_NO='820469486';
+
+// A leader's bootstrap.members is the whole leaderboard, sorted by stars.
+// A change in that ranking must never change the root of «فريقي».
+async function teamAccountScope(token){
+  if(!token) throw new Error('جلسة الدخول غير موجودة. أعد تسجيل الدخول.');
+  if(!SUPABASE_SECRET_KEY) throw new Error('تعذّر الاتصال بسجل الفريق.');
+  const boot=await supabaseRpcRequest('bootstrap',{p_token:token},SUPABASE_SECRET_KEY,10000);
+  const role=String(boot.data?.role||'').trim().toLowerCase();
+  if(!boot.ok || !['leader','member'].includes(role)){
+    throw new Error('تعذّر التحقق من الجلسة. أعد تسجيل الدخول.');
+  }
+
+  const current=boot.data.current_member || boot.data.current_user?.member;
+  let rootNo=role==='member' ? String(current?.member_no||'').trim() : '';
+  if(!rootNo){
+    let uid=boot.data.user_id || boot.data.current_user?.id;
+    if(!uid){
+      const session=await supabaseRpcRequest('app_current_user_id',{p_token:token},SUPABASE_SECRET_KEY,10000);
+      if(session.ok) uid=session.data;
+    }
+    if(!uid) throw new Error('تعذّر تحديد حساب الفريق.');
+    const filter='&active=eq.true&id=eq.'+encodeURIComponent(uid)+'&limit=1';
+    const select='/rest/v1/app_users?select=role,member_id';
+    let user=await supabaseRestRequest(select+',team_root_member_no'+filter,SUPABASE_SECRET_KEY,10000);
+    // Older installations predate the explicit leader root column.
+    if(!user.ok && user.data?.code==='42703'){
+      user=await supabaseRestRequest(select+filter,SUPABASE_SECRET_KEY,10000);
+    }
+    const row=user.data?.[0];
+    if(!user.ok || row?.role!==role) throw new Error('تعذّر التحقق من صلاحيات الحساب.');
+    if(role==='leader'){
+      rootNo=String(row.team_root_member_no||'').trim()||WAEL_TEAM_NO;
+    }else if(row.member_id){
+      const member=await supabaseRestRequest(
+        '/rest/v1/members?select=member_no&id=eq.'+encodeURIComponent(row.member_id)+'&limit=1',
+        SUPABASE_SECRET_KEY,10000
+      );
+      if(member.ok) rootNo=String(member.data?.[0]?.member_no||'').trim();
+    }
+  }
+  if(!/^\d{9}$/.test(rootNo)) throw new Error('تعذّر تحديد رقم العضوية المرتبط بالحساب الحالي.');
+  return {role,rootNo};
+}
+
+// Return only the selected lineage. Never accept a root or role from the client.
+async function teamMemberTree(args){
+  const target=String(args.p_member_no||'').trim();
+  if(!/^\d{9}$/.test(target)) throw new Error('أدخل رقم عضوية من 9 أرقام.');
+  const {role,rootNo}=await teamAccountScope(String(args.p_token||'').trim());
+  const byNumber=new Map();
+  const pageSize=1000;
+  const url='/rest/v1/dxn_team_members?select=member_no,member_name,sponsor_member_no,rank'
+    +'&order=member_no.asc&limit='+pageSize;
+  let after='';
+  // Keyset paging keeps a long registry independent of the visible table page.
+  for(;;){
+    const rows=await supabaseRestRequest(url+(after?'&member_no=gt.'+encodeURIComponent(after):''),SUPABASE_SECRET_KEY,15000);
+    if(!rows.ok || !Array.isArray(rows.data)) throw new Error('تعذّر تحميل سجل الفريق. حاول مجددًا.');
+    for(const row of rows.data) byNumber.set(String(row.member_no).trim(),row);
+    if(rows.data.length<pageSize) break;
+    const next=String(rows.data.at(-1).member_no);
+    if(!next || next===after) throw new Error('تعذّر إكمال قراءة سجل الفريق.');
+    after=next;
+  }
+
+  const path=[];
+  const seen=new Set();
+  let number=target;
+  while(byNumber.has(number) && !seen.has(number)){
+    seen.add(number);
+    const row=byNumber.get(number);
+    const isLeader=number===WAEL_TEAM_NO;
+    path.push({
+      member_no:number,
+      member_name:isLeader?'وائل حاتم':String(row.member_name||'').trim(),
+      rank:String(row.rank||'').trim()
+    });
+    if(number===rootNo) return {path,ends_at_leader:isLeader};
+    number=String(row.sponsor_member_no||'').trim();
+  }
+  // A partial path could expose an unrelated team. Discard it in full.
+  if(role==='leader' && path.length) return {path:[],reason:'disconnected'};
+  return {path:[],reason:'unavailable'};
+}
+
 async function teamMemberSearchInRoot(args){
   if(!SUPABASE_SECRET_KEY) throw new Error('SUPABASE_SECRET_KEY غير مضبوط في Vercel');
   const token=String(args&&args.p_token||'').trim();
@@ -191,50 +277,7 @@ async function teamMemberSearchInRoot(args){
     throw new Error('رقم العضوية يجب أن يتكوّن من 9 أرقام');
   }
 
-  const boot=await supabaseRpcRequest('bootstrap',{p_token:token},SUPABASE_SECRET_KEY,10000);
-  if(!boot.ok) throw new Error((boot.data&&(boot.data.message||boot.data.error||boot.data.hint))||boot.text||'جلسة الدخول غير صالحة');
-
-  const role=String(boot.data?.role||'').trim().toLowerCase();
-  let ownNo=String(boot.data?.members?.[0]?.member_no||'').trim();
-
-  // استخدم نفس آلية تحديد الجذر المعتمدة في تحميل «فريقي».
-  // حساب القائد قد لا يملك member_id، لذلك نقرأ team_root_member_no من app_users.
-  if(!ownNo){
-    const current=await supabaseRpcRequest('app_current_user_id',{p_token:token},SUPABASE_SECRET_KEY,10000);
-    if(current.ok && current.data){
-      const uid=encodeURIComponent(String(current.data));
-      let user=await supabaseRestRequest(
-        '/rest/v1/app_users?select=id,login_no,role,member_id,team_root_member_no&active=eq.true&id=eq.'+uid+'&limit=1',
-        SUPABASE_SECRET_KEY,10000
-      );
-      // توافق مع قواعد قديمة لم تُطبق عليها team_root_member_no بعد.
-      if(!user.ok){
-        user=await supabaseRestRequest(
-          '/rest/v1/app_users?select=id,login_no,role,member_id&active=eq.true&id=eq.'+uid+'&limit=1',
-          SUPABASE_SECRET_KEY,10000
-        );
-      }
-      if(user.ok && Array.isArray(user.data) && user.data[0]){
-        const row=user.data[0];
-        if(role==='leader'){
-          ownNo=String(row.team_root_member_no||'').trim();
-        }else{
-          const memberId=String(row.member_id||'').trim();
-          if(memberId){
-            const member=await supabaseRestRequest(
-              '/rest/v1/members?select=member_no&id=eq.'+encodeURIComponent(memberId)+'&limit=1',
-              SUPABASE_SECRET_KEY,10000
-            );
-            ownNo=String(member.data?.[0]?.member_no||'').trim();
-          }
-        }
-      }
-    }
-  }
-
-  // توافق احتياطي لحساب القائد الحالي حتى قبل تطبيق migration.
-  if(!ownNo && role==='leader') ownNo='820469486';
-
+  const {role,rootNo:ownNo}=await teamAccountScope(token);
   // عند البحث من حقل «بحث في فريقي» لا يطلب النظام من المستخدم
   // إدخال رقم جذر أو تحميل الفريق أولاً.
   const requestedRoot=requestedRootInput||ownNo;
@@ -245,9 +288,6 @@ async function teamMemberSearchInRoot(args){
 
   if(role==='member' && requestedRoot!==ownNo){
     throw new Error('لا يمكن للعضو اختيار عضو آخر كجذر للفريق');
-  }
-  if(role!=='leader' && role!=='member'){
-    throw new Error('الدور غير مصرح له بهذه العملية');
   }
 
   const fields=[
@@ -340,56 +380,7 @@ async function teamMemberSearchInRoot(args){
 }
 
 async function directTeamIntelligenceFromTable(args){
-  if(!SUPABASE_SECRET_KEY) throw new Error('SUPABASE_SECRET_KEY غير مضبوط في Vercel');
-  const token=String(args.p_token||'').trim();
-  if(!token) throw new Error('جلسة العضوية غير موجودة');
-
-  const boot=await supabaseRpcRequest('bootstrap',{p_token:token},SUPABASE_SECRET_KEY,10000);
-  if(!boot.ok) throw new Error((boot.data&&(boot.data.message||boot.data.error||boot.data.hint))||boot.text||'جلسة الدخول غير صالحة');
-
-  const role=String(boot.data?.role||'').trim().toLowerCase();
-  let rootNo=String(boot.data?.members?.[0]?.member_no||'').trim();
-
-  // مصدر جذر «فريقي» للقائد هو team_root_member_no في app_users.
-  // حساب القائد لا يحمل member_id، لذلك لا يمكن الاعتماد على bootstrap.members.
-  if(!rootNo){
-    const current=await supabaseRpcRequest('app_current_user_id',{p_token:token},SUPABASE_SECRET_KEY,10000);
-    if(current.ok && current.data){
-      const uid=encodeURIComponent(String(current.data));
-      let user=await supabaseRestRequest(
-        '/rest/v1/app_users?select=id,login_no,role,member_id,team_root_member_no&active=eq.true&id=eq.'+uid+'&limit=1',
-        SUPABASE_SECRET_KEY,10000
-      );
-      // Old databases may not have team_root_member_no yet.
-      if(!user.ok){
-        user=await supabaseRestRequest(
-          '/rest/v1/app_users?select=id,login_no,role,member_id&active=eq.true&id=eq.'+uid+'&limit=1',
-          SUPABASE_SECRET_KEY,10000
-        );
-      }
-      if(user.ok && Array.isArray(user.data) && user.data[0]){
-        const row=user.data[0];
-        if(role==='leader'){
-          rootNo=String(row.team_root_member_no||'').trim();
-        }else{
-          const memberId=String(row.member_id||'').trim();
-          if(memberId){
-            const member=await supabaseRestRequest(
-              '/rest/v1/members?select=member_no&id=eq.'+encodeURIComponent(memberId)+'&limit=1',
-              SUPABASE_SECRET_KEY,10000
-            );
-            rootNo=String(member.data?.[0]?.member_no||'').trim();
-          }
-        }
-      }
-    }
-  }
-
-  // توافق احتياطي مع قاعدة قديمة لم تُطبق عليها team_root_member_no بعد.
-  if(!rootNo && role==='leader'){
-    rootNo='820469486';
-  }
-  if(!rootNo) throw new Error('تعذر تحديد جذر فريقك');
+  const {rootNo}=await teamAccountScope(String(args.p_token||'').trim());
 
   const fields=[
     'member_no','member_name','sponsor_member_no','sponsor_name','generation',
@@ -1322,6 +1313,15 @@ module.exports = async function handler(req, res) {
         return res.status(normal.status||500).json({
           error:String(fallbackError&&fallbackError.message||fallbackError)||normal.text||'تعذر تحميل سجل الاختبارات'
         });
+      }
+    }
+
+    if(fn==='team_member_tree'){
+      res.setHeader('Cache-Control','private, no-store');
+      try{
+        return res.status(200).json(await teamMemberTree(args));
+      }catch(error){
+        return res.status(400).json({error:error.message||'تعذّر عرض شجرة العضو.'});
       }
     }
 
