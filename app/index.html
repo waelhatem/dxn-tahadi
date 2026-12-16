@@ -7404,6 +7404,75 @@ function dxnSyncInferField(row,memberIdx,idx,key){
   }
   return '';
 }
+
+async function dxnReadExcel(file){
+  if(file.size>20*1024*1024) throw Error('حجم الملف يتجاوز 20 ميغابايت');
+  const b=await file.arrayBuffer(), v=new DataView(b), bytes=new Uint8Array(b), dec=new TextDecoder();
+  let end=b.byteLength-22;
+  while(end>=Math.max(0,b.byteLength-65557)&&v.getUint32(end,true)!==0x06054b50)end--;
+  if(end<Math.max(0,b.byteLength-65557))throw Error('ملف Excel غير صالح');
+  const entries=new Map();let p=v.getUint32(end+16,true);
+  for(let i=0;i<v.getUint16(end+10,true);i++){
+    if(v.getUint32(p,true)!==0x02014b50)throw Error('بنية Excel غير صالحة');
+    const n=v.getUint16(p+28,true),x=v.getUint16(p+30,true),c=v.getUint16(p+32,true);
+    entries.set(dec.decode(bytes.slice(p+46,p+46+n)),{method:v.getUint16(p+10,true),size:v.getUint32(p+20,true),raw:v.getUint32(p+24,true),offset:v.getUint32(p+42,true)});
+    p+=46+n+x+c;
+  }
+  async function xml(name){
+    const e=entries.get(name);if(!e)return null;
+    if(e.raw>30*1024*1024)throw Error('بيانات Excel كبيرة جدًا');
+    const o=e.offset;if(v.getUint32(o,true)!==0x04034b50)throw Error('ملف غير صالح');
+    const start=o+30+v.getUint16(o+26,true)+v.getUint16(o+28,true);
+    let data=bytes.slice(start,start+e.size);
+    if(e.method===8)data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    else if(e.method!==0)throw Error('ضغط Excel غير مدعوم');
+    if(data.length!==e.raw)throw Error('بيانات Excel غير مكتملة');
+    const doc=new DOMParser().parseFromString(dec.decode(data),'application/xml');
+    if(doc.querySelector('parsererror'))throw Error('تعذر قراءة Excel');
+    return doc;
+  }
+  const shared=await xml('xl/sharedStrings.xml');
+  const strings=shared?Array.from(shared.getElementsByTagNameNS('*','si'),n=>Array.from(n.getElementsByTagNameNS('*','t'),t=>t.textContent).join('')):[];
+  const wb=await xml('xl/workbook.xml'), rel=await xml('xl/_rels/workbook.xml.rels');
+  if(!wb||!rel)throw Error('ملف Excel غير صالح');
+  const sheets=Array.from(wb.getElementsByTagNameNS('*','sheet'));
+  const sheet=sheets.find(n=>n.getAttribute('name')==='PPV Qualification')|| (sheets.length===1?sheets[0]:null);
+  if(!sheet)throw Error('لم يتم العثور على ورقة PPV Qualification');
+  const rid=sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+  const target=Array.from(rel.getElementsByTagNameNS('*','Relationship')).find(n=>n.getAttribute('Id')===rid)?.getAttribute('Target');
+  if(!target)throw Error('ورقة البيانات غير موجودة');
+  const path=target.startsWith('/')?target.slice(1):'xl/'+target;
+  const doc=await xml(path);if(!doc)throw Error('ورقة البيانات غير موجودة');
+  const rows=Array.from(doc.getElementsByTagNameNS('*','row'),row=>{
+    const a=[];
+    for(const cell of row.getElementsByTagNameNS('*','c')){
+      const ref=cell.getAttribute('r')||'', letters=ref.match(/^[A-Z]+/)?.[0];if(!letters)continue;
+      let col=0;for(const ch of letters)col=col*26+ch.charCodeAt(0)-64;
+      if(col>100)continue;
+      const t=cell.getAttribute('t'), val=cell.getElementsByTagNameNS('*','v')[0]?.textContent||'';
+      a[col-1]=t==='s'?strings[Number(val)]??'':t==='inlineStr'?Array.from(cell.getElementsByTagNameNS('*','t'),n=>n.textContent).join(''):val;
+    }return a;
+  });
+  const header=rows.findIndex(row=>row.some(x=>dxnSyncNorm(x)==='ppv')&&row.some(x=>dxnSyncNorm(x)==='الرمز'));
+  if(header<0)throw Error('أعمدة تقرير DXN الرسمي غير موجودة');
+  return rows.slice(header).filter(row=>row.some(x=>String(x??'').trim())).map(row=>Array.from({length:row.length},(_,i)=>'"'+String(row[i]??'').replace(/"/g,'""')+'"').join('\t')).join('\n');
+}
+async function dxnUploadExcel(input){
+  if(role!=='leader')return;
+  const file=input.files?.[0];if(!file)return;
+  const area=document.getElementById('dxnSyncInput'),btn=document.getElementById('dxnSyncButton');
+  if(btn)btn.disabled=true;if(area)area.value='';
+  dxnSyncRows=[];
+  try{
+    dxnSyncStatus('جارٍ قراءة ملف Excel...','');
+    const data=await dxnReadExcel(file);
+    if(!area||!area.isConnected)return;
+    area.value=data;dxnSyncPreview();
+    if(dxnSyncInvalid.length||dxnSyncDuplicates){if(btn)btn.disabled=true;dxnSyncStatus('توجد صفوف غير صالحة أو مكررة؛ راجع الملف قبل المزامنة.','error');}
+  }catch(e){dxnSyncStatus(e.message||'تعذر قراءة الملف','error');}
+  finally{input.value='';}
+}
+
 function dxnSyncBuildRows(){
   const text=document.getElementById('dxnSyncInput')?.value||'';
   const grid=dxnSyncParseGrid(text);
@@ -7524,7 +7593,7 @@ function dxnSyncRenderPreview(meta){
     ? '<div class="card" style="border-color:#f0c3bd;background:#fff7f5"><b>⚠️ الصفوف التي لن تُزامن</b><div style="margin-top:8px;display:grid;gap:6px">'+meta.invalid.slice(0,30).map(x=>'<div class="muted">صف '+esc(x.row)+' — '+esc(x.message)+(x.member_no?' — '+esc(x.member_no):'')+'</div>').join('')+'</div></div>'
     : '<div class="muted">لا توجد أخطاء في أرقام العضويات.</div>';
   const btn=document.getElementById('dxnSyncButton');
-  if(btn) btn.disabled=!meta.rows.length;
+  if(btn) btn.disabled=!meta.rows.length||!!meta.invalid.length||!!meta.duplicates;
 }
 function dxnSyncPreview(){
   const meta=dxnSyncBuildRows();
@@ -7540,7 +7609,7 @@ function dxnSyncPreview(){
 async function syncDxnTeamMembers(){
   if(role!=='leader') return toast('هذه العملية للقائد فقط.');
   dxnSyncPreview();
-  if(!dxnSyncRows.length) return toast('لا توجد بيانات صالحة للمزامنة.');
+  if(!dxnSyncRows.length||dxnSyncInvalid.length||dxnSyncDuplicates) return toast('راجع الصفوف غير الصالحة والمكررة قبل المزامنة.');
   if(!confirm('سيتم مزامنة '+dxnSyncRows.length+' عضوية إلى سجل DXN. هل تريد المتابعة؟')) return;
   const status=document.getElementById('dxnSyncStatus');
   const button=document.getElementById('dxnSyncButton');
@@ -7880,12 +7949,13 @@ function dxnSyncPanel(){
 
     '<div class="card" style="margin-top:10px;background:#f7fbf9;border-color:#d8e9e2">'+
       '<b>طريقة العمل</b>'+
-      '<div class="muted" style="line-height:2;margin-top:6px">1) افتح تقرير DXN في Excel<br>2) انسخ الجدول كاملًا مع صف العناوين<br>3) الصق هنا<br>4) اضغط «معاينة البيانات» ثم «مزامنة الآن»</div>'+
+      '<div class="muted" style="line-height:2;margin-top:6px">1) اختر ملف Excel الرسمي<br>2) راجع المعاينة<br>3) اضغط «مزامنة الآن» عند التأكد</div>'+
     '</div>'+
 
     '<div class="admin-toolbar" style="margin-top:14px"><button class="primary" onclick="openManualDxnMemberModal()">➕ إضافة عضو جديد</button></div>'+
 
-    '<label style="display:block;font-weight:900;margin-top:14px">📋 بيانات Excel</label>'+
+    '<div class="card" style="margin-top:14px"><label for="dxnExcelUpload" style="display:block;font-weight:900;margin-bottom:8px">📂 رفع ملف DXN الرسمي (Excel)</label><input id="dxnExcelUpload" type="file" accept=".xlsx" onchange="dxnUploadExcel(this)"><div class="muted small">تتم قراءة الملف محليًا ولا تُحفظ البيانات قبل اعتماد المزامنة.</div></div>'+
+    '<label style="display:block;font-weight:900;margin-top:14px">📋 بيانات Excel (أو اللصق اليدوي)</label>'+
     '<textarea id="dxnSyncInput" style="min-height:260px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;direction:ltr;text-align:left;white-space:pre;overflow:auto" placeholder="ألصق هنا الجدول المنسوخ من Excel..."></textarea>'+
 
     '<div class="admin-toolbar">'+
