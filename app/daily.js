@@ -16,7 +16,7 @@ function renderDaily(p,d){
  'تابع عميلين راغبين وسجّل الطلبات الفعلية والمتكررة في سجل المبيعات.',
  'ابدأ بخمسة مهتمين، واستأذن قبل الدعوة. سجّل عدد العروض المقبولة.',
  'راجع آخر ثلاثة عروض. حدّد العائق، واتفق على خطوة تالية مع كل راغب. راجع التسجيلات الجديدة بعد تحديث الملف.',
- 'افتح مركز المتابعة وابدأ بالحالات المتأخرة ثم المواعيد القريبة. اسأل كل شخص عن العائق، وسجّل النتيجة وموعدًا جديدًا بموافقته. استبعد الرافضين والمحظورين.',
+ 'ابدأ بمن وعدتهم بالمتابعة ثم المواعيد القريبة. اسأل كل شخص عن العائق، وسجّل النتيجة وموعدًا جديدًا بموافقته. استبعد الرافضين والمحظورين.',
  'اختر عضوًا جديدًا وراجع المراحل الست معه. نفّذا أول مرحلة ناقصة ثم راجعا تقدمه بعد أسبوع.',
  'راجع بيانات المباشرين قبل التواصل. اسأل الراغبين عن سبب التعثر وحدد تدريبًا أو موعد دعم لكل عضو. لا تفترض أن غياب النقاط يعني غياب العمل.',
  'ابدأ بأول تدريب ناقص وطبّق فكرة واحدة بعد كل درس. قارن عدد الدروس المجتازة شهريًا.',
@@ -31,6 +31,7 @@ function renderDaily(p,d){
  const list=(items)=>items.map(({t,j})=>'<article class="task"><b>'+(j<done?'✓ ':j===done?'◉ ':'')+'اليوم '+(j+1)+' · '+domains[t.i-1]+'</b><p>'+esc(t.action)+'</p><small>'+esc(t.metric)+'</small>'+(j<done?'<small>أُنجز في '+new Date(marks[j]).toLocaleDateString('ar-IQ',{timeZone:'Asia/Baghdad'})+'</small>':'')+'</article>').join('');
  const indexed=steps.map((t,j)=>({t,j}));
  const brief=t=>{
+ if(t.field)return t.action;
  const text=t.action;
  const skill=['اختيار المنتج','خدمة العميل','تقديم الدعوة','شرح العضوية','تنظيم المتابعة','تأهيل عضو جديد','تدريب الفريق','تطبيق الدرس','تنظيم الوقت','الالتزام'][t.i-1];
  if(text.startsWith('راجع التدريب'))return 'راجع درس '+routes[t.i-1][0].split(' · ')[0]+' واكتب سؤالين عن '+skill+'.';
@@ -52,7 +53,7 @@ function renderDaily(p,d){
  (current?'<small>'+domains[current.i-1]+'</small><h2>'+esc(brief(current))+'</h2>'+
  (current.n===null?'':'<p>'+(current.n?'العدد المقترح · حتى '+current.n+' أشخاص':'تدرّب مع زميل')+'</p>')+
  (target?'<small>للقراءة فقط</small>':'<label class="mark"><input id="finishDay" type="checkbox"> أنجزت المهمة</label>')+
- '<details><summary>تفاصيل المهمة</summary><p>'+esc(current.action)+'</p><p>'+batch(current.n,current.i)+'</p><b>النتيجة المطلوبة</b><p>'+esc(current.metric)+'</p><small>التدريب · '+routes[current.i-1][0]+'</small></details>':'<h2>أكملت خطتك ✓</h2>')+
+ '<details><summary>تفاصيل المهمة</summary>'+(current.example?'<div class="action"><b>'+(current.i===1||current.i>=8?'مثال عملي':'ماذا أقول؟')+'</b><p>'+esc(current.example)+'</p></div>':'<p>'+esc(current.action)+'</p><p>'+batch(current.n,current.i)+'</p>')+'<p>'+esc(current.metric)+'</p><small>تدريب اختياري · '+routes[current.i-1][0]+'</small></details>':'<h2>أكملت خطتك ✓</h2>')+
  (done&&!target?'<button id="undoDay">تراجع عن آخر إنجاز</button>':'')+'</section>'+
  '<details><summary>كيف أرفع نتيجتي؟</summary><div class="tabs"><button id="followFocus">تحسين المتابعة</button><button id="currentFocus">محور اليوم</button></div><select id="axisHelp" aria-label="اختر المحور">'+domains.map((a,i)=>'<option value="'+(i+1)+'">'+(i+1)+' · '+a+'</option>').join('')+'</select><div id="guide"></div>'+stats()+'</details>'+
  '<details><summary>جميع الخطوات</summary><small>'+planned(0)+' — '+planned(89)+'</small>'+

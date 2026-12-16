@@ -15,3 +15,11 @@ sample.model=analyze(sample);
 const p=makePlan(sample);
 assert.equal(p.baseline.teamCount,5);assert.equal(p.baseline.followCount,2);
 console.log('PASS 10 weak-axis scenarios × 90 daily steps and targeted batches');
+const {scheduled}=require('../lib/field.cjs');
+for(let day=1;day<=90;day++)for(let i=1;i<=10;i++){
+ const card=scheduled(day,i);
+ if((day-1)%30<26){
+ assert(card.field&&card.example&&card.action);
+ assert(!/افتح مركز|افتح الأكاديمية|افتح فريقي/.test(card.action));
+ }else assert.equal(card,null);
+}
