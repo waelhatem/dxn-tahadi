@@ -67,3 +67,15 @@ nav{gap:6px;padding-inline:6px}nav button{padding:10px 8px;font-size:14px}
 .stage #jump{background:#ffda82;color:#17274d;border:0}
 #today{line-height:1.8}
 @media print{.stage,.stage small{background:white;color:black}}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;background:#e2eafa;border-radius:15px;margin:12px 0;scroll-margin-top:6px}
+.tabs button{padding:11px 4px;font-size:15px;line-height:1.55}
+.tabs [aria-pressed=true],#followFocus,.mark{background:#1255bb;color:white;border-color:#1255bb}
+#daily .stage p{margin:8px 0 0;font-size:14px}
+#daily table{border-collapse:collapse;width:100%;margin:12px 0;text-align:right;font-size:14px}
+#daily td,#daily th{padding:8px 4px;border-bottom:1px solid #d6e3f2}
+#daily th{background:#e9f2ff}
+#daily .mark{display:flex;align-items:center;gap:9px;background:#006a59;border-radius:13px;padding:13px 9px;font-weight:900;cursor:pointer}
+.mark input{flex:none}#daily .now{border-top:4px solid #f4ad2e}
+#daily article small{margin:0}#daily .action{margin:12px 0}#daily h2{font-size:20px}
+#guide h3{margin-top:15px}#daily select{width:100%}
+@media print{.tabs,.mark{display:none}}

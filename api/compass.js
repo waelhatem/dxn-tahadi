@@ -1,4 +1,5 @@
 const {analyze,directStats,followStats}=require('../lib/compass-ten.cjs');
+const {makePlan}=require('../lib/daily.cjs');
 const crypto=require('node:crypto');
 const gate=process.env.COMPASS_STAGING_GATE;
 const pk='sb_publishable_TyD232a_tgzoFJJecrRO8w_x8tfRc82';
@@ -62,7 +63,10 @@ module.exports=async(req,res)=>{
  if(!gate||process.env.VERCEL_ENV!=='preview')return res.status(404).end();
  if(req.method!=='POST'||!req.headers['content-type']?.startsWith('application/json'))return res.status(405).end();
  try{
- const {token,code,op,payload={}}=req.body;
+ const {token,code,op:requested,payload={}}=req.body;
+ const daily=['complete','undo','daily'].includes(requested);
+ const op=daily?'report':requested;
+ if(daily&&requested!=='daily'&&payload.target)throw Error('auth');
  let actor,leader,label,memberId,demo=!!code,comparison;
  if(demo&&typeof code==='string'&&process.env.COMPASS_COMPARISON_1216){
  const snapshot=JSON.parse(process.env.COMPASS_COMPARISON_1216);
@@ -99,6 +103,12 @@ module.exports=async(req,res)=>{
  if(!demo)data.evidence=await measure(data,actor,leader,token,memberId).catch(()=>({unavailable:true}));
  delete data.source;
  data.model=analyze(data);delete data.scores;
+ if(daily){
+ const cmd=requested==='daily'?'read':requested;
+ const pr=await fetch(sandbox.replace('compass_ten','compass_daily'),{method:'POST',headers:{apikey:pk,'Content-Type':'application/json'},body:JSON.stringify({g:gate,actor,leader,demo,private_view:!!comparison,aid:data.summary.assessment_id,seed:cmd==='read'&&!payload.target?makePlan(data):null,cmd,step_no:payload.day??null}),signal:AbortSignal.timeout(12000)});
+ if(!pr.ok){const err=await pr.json();return res.status(409).json({error:err.message==='sequence'?'sequence':'storage'});}
+ return res.status(200).json(await pr.json());
+ }
  if(demo&&actor.endsWith('003')){
  // Non-identifying read-only health check for the QA fixture.
  data.check=await Promise.all([
