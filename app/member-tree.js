@@ -191,3 +191,15 @@
     dialog.showModal();
   };
 })();
+
+;(()=>{
+ function mount(){
+ const tree=document.getElementById('teamTreeButton');
+ if(!tree||document.getElementById('leadershipCompass'))return;
+ const btn=document.createElement('button');
+ btn.type='button';btn.id='leadershipCompass';btn.textContent='بوصلة الجاهزية القيادية';
+ btn.onclick=()=>{sessionStorage.removeItem('compassTrial');location.assign('/app/compass.html')};
+ tree.after(btn);
+ }
+ new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});mount();
+})();
