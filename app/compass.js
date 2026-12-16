@@ -70,7 +70,7 @@ function evidence(e){
  if(e.unavailable)return '<section>تعذر جلب بيانات المجتمع. أعد تحميل التقرير للمحاولة مجددًا.</section>';
  const x=e.dxn;
  return '<section><h2>بيانات DXN</h2>'+(x?'<p>آخر مزامنة لملف الفريق · '+esc(x.source_updated_at?.slice(0,10))+'</p><div class="tiles">'+tile('الرتبة',x.rank)+tile('النقاط الشخصية',x.personal_pv)+tile('المجموعة الشخصية',x.personal_group_pv)+tile('إجمالي المجموعة',x.total_group_pv)+'</div>':'لا يوجد سجل مستورد لهذا الحساب.')+
- '<h3>سجل التدريبات</h3>'+e.training.map((t,i)=>'<p>'+['الأساسي','الاحترافي','المالي'][i]+' · '+(t?'مشاهدة '+t.watched+'، اجتياز '+t.passed+'، متوسط أفضل الدرجات '+(t.mean??'—'):'لا توجد بيانات')+'</p>').join('')+'الدروس المكتملة '+e.lessons+' · خطوات التدريب المكتملة '+e.steps+'</section>';
+ '<h3>سجل التدريبات</h3>'+e.training.map((t,i)=>'<p>'+['الأساسي','الاحترافي','المالي'][i]+' · '+(t?'مشاهدة '+t.watched+'، اجتياز '+t.passed+'، متوسط أفضل الدرجات '+(t.mean??'—'):'لا توجد بيانات')+'</p>').join('')+'الدروس المكتملة '+esc(e.lessons)+' · خطوات التدريب المكتملة '+esc(e.steps)+'<p>تاريخ تحديث المؤشرات · '+esc(e.asOf?.slice(0,10))+'</p></section>';
 }
 function report(d){
  screenBox.oninput=null;
@@ -79,7 +79,7 @@ function report(d){
  const week=Math.min(13,Math.max(1,1+Math.floor((Date.now()-date)/604800000)));
  const day=n=>new Date(date.getTime()+(n-1)*86400000).toLocaleDateString('ar-IQ',{timeZone:'Asia/Baghdad'});
  screenBox.innerHTML='<section><div class="row"><h2>'+esc(s.readiness_level)+'</h2><small>'+day(1)+'</small></div><div class="tiles">'+tile('الجاهزية',s.readiness_score+'%')+tile('التوازن',s.balance_score+'%')+tile('محاور القوة',s.strength_axes?.length||0)+'</div><p>تستند الدرجة إلى التقييم الذاتي. تُعرض نتائج التدريب والنقاط للمقارنة فقط.</p><b>نقاط القوة</b> · '+(s.strength_axes?.map(n=>axes[n-1]).join('، ')||'لم يبلغ أي محور ٧٥٪ بعد')+
- '<details><summary>درجات المحاور الاثني عشر</summary>'+d.axes.map((v,i)=>'<div class="row">'+axes[i]+'<b>'+v+'%</b></div><progress value="'+v+'" max="100"></progress>').join('')+'</details><h3>الفجوات التشخيصية</h3>'+(gaps.map(x=>'<p>'+esc(x.diagnosis)+' · '+x.gap+' نقطة</p>').join('')||'لم تظهر فجوة وفق معايير التشخيص.')+'</section>'+evidence(d.evidence)+
+ '<details><summary>درجات المحاور الاثني عشر</summary>'+d.axes.map((v,i)=>'<div class="row">'+axes[i]+'<b>'+v+'%</b></div><progress value="'+v+'" max="100"></progress>').join('')+'</details><h3>الفجوات التشخيصية</h3>'+(gaps.map(x=>'<p>'+esc(x.diagnosis)+' · '+x.gap+' نقطة</p>').join('')||'لم تظهر فجوة وفق معايير التشخيص.')+'</section>'+evidence(d.evidence)+(d.check?'<section>فحص اتصالات القراءة · '+d.check.filter(Boolean).length+' / '+d.check.length+'</section>':'')+
  (d.reflections?'<details><summary>إجاباتي الخاصة</summary>'+d.reflections.map((x,i)=>'<b>'+esc(ctx.open[i])+'</b><p>'+esc(x)+'</p>').join('')+'</details>':'')+
  '<section><h2>خطة '+(Math.min(...d.axes)>=75?'المحافظة على المستوى':'التطوير الشخصي')+' · ٩٠ يومًا</h2><p>'+day(1)+' — '+day(90)+'</p><b id="total"></b><progress id="completion" max="'+plan.length+'"></progress>'+
  Array.from({length:13},(_,i)=>{

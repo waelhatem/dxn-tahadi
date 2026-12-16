@@ -11,25 +11,41 @@ async function read(table,params){
  if(!r.ok)throw Error('read');
  return r.json();
 }
-async function user(id){
- const [u]=await read('app_users',{id:'eq.'+id,active:'eq.true',select:'id,role,member_id,team_root_member_no,display_name'});
- if(!u)throw Error('auth');
- const [m]=u.member_id?await read('members',{id:'eq.'+u.member_id,select:'member_no,name'}):[];
- return {...u,no:m?.member_no||u.team_root_member_no,label:m?.name||u.display_name||u.team_root_member_no||'عضو'};
+// These existing SECURITY DEFINER functions only select data. Never forward a caller-supplied function.
+async function lookup(fn,token){
+ if(!['bootstrap','advanced_financial_overview','get_training_data','training_get_session'].includes(fn)||!dbKey)throw Error('config');
+ const headers={apikey:dbKey,'Content-Type':'application/json'};
+ if(dbKey.startsWith('eyJ'))headers.Authorization='Bearer '+dbKey;
+ const r=await fetch('https://ryqpstkzppaifpvhezzn.supabase.co/rest/v1/rpc/'+fn,{method:'POST',headers,body:JSON.stringify({p_token:token}),signal:AbortSignal.timeout(9000)});
+ if(!r.ok)throw Error('lookup');
+ return r.json();
 }
-async function evidence(id){
- const u=await user(id);
- const [dxn,...training]=await Promise.all([
- u.no?read('dxn_team_members',{member_no:'eq.'+u.no,source:'eq.excel_sync',select:'rank,personal_pv,personal_group_pv,total_group_pv,source_updated_at'}):[],
- ...['basic_training_progress','professional_training_progress','advanced_financial_progress'].map(async t=>{
- const rows=await read(t,{user_id:'eq.'+id,select:'watch_completed,passed,best_score'});
+function summarize(rows){
  const scores=rows.filter(x=>x.passed||x.best_score>0);
- return rows.length?{watched:rows.filter(x=>x.watch_completed).length,passed:rows.filter(x=>x.passed).length,mean:scores.length?Math.round(scores.reduce((n,x)=>n+Number(x.best_score),0)/scores.length):null}:null;
- }),
- u.member_id?read('training_progress',{member_id:'eq.'+u.member_id,select:'lesson_id',completed:'eq.true'}):[],
- u.member_id?read('ragwan_training_progress',{trainee_member_id:'eq.'+u.member_id,select:'step',status:'eq.completed'}):[]
+ return rows.length?{watched:rows.filter(x=>x.watch_completed||x.completed).length,passed:rows.filter(x=>x.passed).length,mean:scores.length?Math.round(scores.reduce((n,x)=>n+Number(x.best_score),0)/scores.length):null}:null;
+}
+async function evidence(id,token,memberId){
+ const boot=await lookup('bootstrap',token);
+ if(boot.user_id!==id)throw Error('auth');
+ const no=boot.current_member?.member_no||(boot.role==='leader'?process.env.COMPASS_LEADER_ROOT:null);
+ const [dxn,basic,professional,financial,recorded,steps]=await Promise.all([
+ no?read('dxn_team_members',{member_no:'eq.'+no,source:'eq.excel_sync',select:'rank,personal_pv,personal_group_pv,total_group_pv,source_updated_at'}):[],
+ ...['basic_training_progress','professional_training_progress'].map(t=>read(t,{user_id:'eq.'+id,select:'watch_completed,passed,best_score'})),
+ lookup('advanced_financial_overview',token),
+ memberId?lookup('get_training_data',token):null,
+ memberId?read('ragwan_training_progress',{trainee_member_id:'eq.'+memberId,select:'step',status:'eq.completed'}):[]
  ]);
- return {dxn:dxn[0]||null,training:training.slice(0,3),lessons:new Set(training[3].map(x=>x.lesson_id)).size,steps:new Set(training[4].map(x=>x.step)).size};
+ return {dxn:dxn[0]||null,training:[basic,professional,financial.lessons.filter(x=>x.watched||x.completed||x.best_score||x.passed)].map(summarize),
+ lessons:memberId?new Set(recorded.my_progress.filter(x=>x.member_id===memberId&&x.completed).map(x=>x.lesson_id)).size:null,
+ steps:memberId?new Set(steps.map(x=>x.step)).size:null};
+}
+async function measure(data,actor,leader,token,memberId){
+ const own=data.source===actor;
+ const metrics=own?await evidence(actor,token,memberId):null;
+ const r=await fetch(sandbox.replace('compass_preview','compass_metrics'),{method:'POST',headers:{apikey:pk,'Content-Type':'application/json'},body:JSON.stringify({g:gate,actor,leader,assessment:data.summary.assessment_id,metrics}),signal:AbortSignal.timeout(9000)});
+ if(!r.ok)throw Error('metrics');
+ const value=await r.json();
+ return value.asOf?value:{unavailable:true};
 }
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');
@@ -37,7 +53,7 @@ module.exports=async(req,res)=>{
  if(req.method!=='POST'||!req.headers['content-type']?.startsWith('application/json'))return res.status(405).end();
  try{
  const {token,code,op,payload={}}=req.body;
- let actor,leader,label,demo=!!code;
+ let actor,leader,label,memberId,demo=!!code;
  if(demo){
  const sign=s=>crypto.createHmac('sha256',gate).update(s).digest('hex').slice(0,24);
  const role=['leader','member','qa'].find(s=>sign(s)===code);
@@ -47,10 +63,14 @@ module.exports=async(req,res)=>{
  label=leader?'قائد التجربة':role==='member'?'عضو التجربة':'فحص تقني';
  }else{
  if(typeof token!=='string'||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(token))throw Error('auth');
- const [s]=await read('sessions',{token:'eq.'+token,expires_at:'gt.'+new Date().toISOString(),select:'user_id'});
- if(!s)throw Error('auth');
- actor=s.user_id;
- const u=await user(actor); leader=u.role==='leader';label=u.label;
+ const [s]=await lookup('training_get_session',token);
+ if(!s?.user_id)throw Error('auth');
+ actor=s.user_id;leader=s.role==='leader';memberId=s.member_id;
+ label=leader?'القائد':'عضو';
+ if(op==='start'||op==='report'){
+ const boot=await lookup('bootstrap',token);
+ label=boot.current_member?.name||boot.current_user?.display_name||label;
+ }
  }
  const r=await fetch(sandbox,{method:'POST',headers:{apikey:pk,'Content-Type':'application/json'},body:JSON.stringify({g:gate,actor,leader,label,demo,op,payload}),signal:AbortSignal.timeout(15000)});
  if(!r.ok){
@@ -59,8 +79,16 @@ module.exports=async(req,res)=>{
  }
  const data=await r.json();
  if(data?.summary){
- const id=data.source;delete data.source;
- if(!demo)data.evidence=await evidence(id).catch(()=>({unavailable:true}));
+ if(!demo)data.evidence=await measure(data,actor,leader,token,memberId).catch(()=>({unavailable:true}));
+ delete data.source;
+ if(demo&&actor.endsWith('003')){
+ // Non-identifying read-only health check for the QA fixture.
+ data.check=await Promise.all([
+ lookup('training_get_session',actor).then(x=>!x.length),
+ read('dxn_team_members',{member_no:'eq.'+process.env.COMPASS_LEADER_ROOT,source:'eq.excel_sync',select:'personal_pv,personal_group_pv,total_group_pv'}).then(x=>x.length===1),
+ ...['basic_training_progress','professional_training_progress','ragwan_training_progress'].map(t=>read(t,{limit:1,select:t==='ragwan_training_progress'?'step':'passed'}).then(Array.isArray))
+ ].map(p=>p.catch(()=>false)));
+ }
  }
  return res.status(200).json(data);
  }catch(e){return res.status(e.message==='auth'?401:503).json({error:e.message==='auth'?'auth':'connection'});}
