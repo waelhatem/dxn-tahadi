@@ -30,14 +30,34 @@ function renderDaily(p,d){
  }
  const list=(items)=>items.map(({t,j})=>'<article class="task"><b>'+(j<done?'✓ ':j===done?'◉ ':'')+'اليوم '+(j+1)+' · '+domains[t.i-1]+'</b><p>'+esc(t.action)+'</p><small>'+esc(t.metric)+'</small>'+(j<done?'<small>أُنجز في '+new Date(marks[j]).toLocaleDateString('ar-IQ',{timeZone:'Asia/Baghdad'})+'</small>':'')+'</article>').join('');
  const indexed=steps.map((t,j)=>({t,j}));
- box.innerHTML='<section class="stage"><div class="row"><h2>خطتي لتسعين يوم</h2><b>'+done+' من 90</b></div><progress max="90" value="'+done+'"></progress><small>'+planned(0)+' — '+planned(89)+'</small><p>'+b.priorities.map(i=>domains[i-1]).join(' • ')+'</p></section>'+
- (target?'<p>عرض القائد للقراءة فقط</p>':'')+
- (current?'<section class="now"><b>الخطوة '+(done+1)+' · '+planned(done)+'</b><h2>'+domains[current.i-1]+'</h2><p>'+esc(current.action)+'</p><b>'+batch(current.n,current.i)+'</b><div class="action">تكتمل الخطوة عند توثيق الآتي<br><strong>'+esc(current.metric)+'</strong></div><p>التدريب · '+routes[current.i-1][0]+'</p>'+(target?'':'<label class="mark"><input id="finishDay" type="checkbox"> أنجزت الخطوة، انتقل إلى التالية</label>')+'</section>':'<section><h2>اكتملت الخطوات التسعون ✓</h2>قارن آخر قراءة بخط البداية وحدّد هدفك التالي.</section>')+
- (done&&!target?'<button id="undoDay">تراجع عن إنجاز الخطوة '+done+'</button>':'')+
- '<section><h2>كيف أرفع كل مؤشر؟</h2><div class="tabs"><button id="followFocus">معالجة ضعف المتابعة</button><button id="currentFocus">محور الخطوة</button></div><select id="axisHelp" aria-label="اختر المحور">'+domains.map((a,i)=>'<option value="'+(i+1)+'">'+(i+1)+' · '+a+'</option>').join('')+'</select><div id="guide"></div>'+stats()+'</section>'+
- '<section><h2>جميع الخطوات</h2><small>خُصّصت خطوات إضافية للأولويات الثلاث عند بداية الخطة. يمكنك الاطلاع على أي يوم والإنجاز بالترتيب.</small>'+
+ const brief=t=>{
+ const text=t.action;
+ const skill=['اختيار المنتج','خدمة العميل','تقديم الدعوة','شرح العضوية','تنظيم المتابعة','تأهيل عضو جديد','تدريب الفريق','تطبيق الدرس','تنظيم الوقت','الالتزام'][t.i-1];
+ if(text.startsWith('راجع التدريب'))return 'راجع درس '+routes[t.i-1][0].split(' · ')[0]+' واكتب سؤالين عن '+skill+'.';
+ if(text.startsWith('تدرّب مع زميل'))return 'جرّب '+skill+' مع زميل واطلب منه ملاحظة واحدة.';
+ if(text.startsWith('أعد تنفيذ'))return 'خصّص ١٥ دقيقة لتجربة '+skill+' وقارنها بمحاولتك الأولى.';
+ if(text.startsWith('جرّب تعديلًا'))return 'غيّر شيئًا واحدًا في طريقة '+skill+' وسجّل النتيجة.';
+ if(text.startsWith('حوّل الإجراء'))return 'اكتب ٣ خطوات تشرح '+skill+' وجرّبها مع زميل.';
+ if(text.startsWith('حدّد بديلًا'))return 'جرّب طريقة بديلة على مثال افتراضي عن '+skill+'.';
+ if(text.startsWith('راجع آخر ثلاثة عروض'))return 'راجع آخر ٣ عروض وسجّل الخطوة التالية لكل عرض.';
+ if(text.startsWith('افتح مركز المتابعة'))return 'رتّب المتابعات المتأخرة واختر أول دفعة من الموافقين على التواصل.';
+ if(text.startsWith('افتح فريقي'))return 'من «فريقي»، اختر أعضاء بلا نقاط موجبة بعد التحقق من حداثة السجل.';
+ if(text.startsWith('حدّد هدفًا أسبوعيًا'))return 'احجز ٣ مواعيد لمهامك هذا الأسبوع ونفّذ المهمة الأولى اليوم.';
+ if(text.startsWith('راجع ما سجّلته'))return 'حدّد عائقًا واحدًا من سجل الشهر الأول.';
+ if(text.startsWith('قارن مؤشر هذا'))return 'قارن نتيجة اليوم بنتيجة اليوم ٣٠ واختر تعديلًا واحدًا.';
+ if(text.startsWith('قارن نتيجة هذا'))return 'قارن النتيجة بالبداية وحدّد ما ستستمر فيه.';
+ return text.split('. ')[0].replace(/\.$/,'')+'.';
+ };
+ box.innerHTML='<section class="now"><div class="row"><b>مهمة اليوم</b><small>أنجزت '+done+' من 90</small></div><progress max="90" value="'+done+'"></progress>'+
+ (current?'<small>'+domains[current.i-1]+'</small><h2>'+esc(brief(current))+'</h2>'+
+ (current.n===null?'':'<p>'+(current.n?'العدد المقترح · حتى '+current.n+' أشخاص':'تدرّب مع زميل')+'</p>')+
+ (target?'<small>للقراءة فقط</small>':'<label class="mark"><input id="finishDay" type="checkbox"> أنجزت المهمة</label>')+
+ '<details><summary>تفاصيل المهمة</summary><p>'+esc(current.action)+'</p><p>'+batch(current.n,current.i)+'</p><b>النتيجة المطلوبة</b><p>'+esc(current.metric)+'</p><small>التدريب · '+routes[current.i-1][0]+'</small></details>':'<h2>أكملت خطتك ✓</h2>')+
+ (done&&!target?'<button id="undoDay">تراجع عن آخر إنجاز</button>':'')+'</section>'+
+ '<details><summary>كيف أرفع نتيجتي؟</summary><div class="tabs"><button id="followFocus">تحسين المتابعة</button><button id="currentFocus">محور اليوم</button></div><select id="axisHelp" aria-label="اختر المحور">'+domains.map((a,i)=>'<option value="'+(i+1)+'">'+(i+1)+' · '+a+'</option>').join('')+'</select><div id="guide"></div>'+stats()+'</details>'+
+ '<details><summary>جميع الخطوات</summary><small>'+planned(0)+' — '+planned(89)+'</small>'+
  ['التأسيس','التطبيق','الاستقلالية والقياس'].map((title,i)=>'<details><summary>'+title+' · الأيام '+(i*30+1)+' إلى '+(i*30+30)+'</summary>'+list(indexed.slice(i*30,i*30+30))+'</details>').join('')+
- ((d.previous||d.checks.length)?'<small>إنجازات الخطط السابقة المحفوظة · '+(d.previous+d.checks.length)+'</small>':'')+'</section>';
+ ((d.previous||d.checks.length)?'<small>الإنجازات السابقة · '+(d.previous+d.checks.length)+'</small>':'')+'</details>';
  const show=i=>{
  $('#axisHelp').value=String(i);
  const part=indexed.filter(x=>x.t.i===i);
@@ -52,7 +72,7 @@ function renderDaily(p,d){
  try{
  const saved=await call(cmd,{day});
  if(!saved.steps||saved.marks.length!==done+(cmd==='complete'?1:-1))throw Error('تعذر التحقق من الحفظ. افتح الخطة مجددًا.');
- renderDaily(saved,d);document.querySelector('.tabs').scrollIntoView();
+ renderDaily(saved,d);window.scrollTo(0,0);
  }catch(err){if($('#finishDay'))$('#finishDay').checked=false;throw err}
  });
  }
