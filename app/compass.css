@@ -52,3 +52,9 @@ nav{gap:6px;padding-inline:6px}nav button{padding:10px 8px;font-size:14px}
 }
 @media(max-width:360px){header svg{width:45px}header small{font-size:11px}.scale span{font-size:12px}nav button{font-size:13px}}
 @media print{header{background:white}header small,header h1+div{color:var(--ink)}section,details{box-shadow:none}}
+/* Reinforce Arabic glyphs on devices with only one bold face. */
+.question .prompt,.question .prompt span,.question .scale label,.question .scale span,.question textarea{
+ font-weight:900;
+ -webkit-text-stroke:.032em currentColor;
+}
+.question .num,.question .scale span::before{-webkit-text-stroke:0}
