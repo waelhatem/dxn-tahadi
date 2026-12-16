@@ -7896,7 +7896,14 @@ async function searchDxnMemberRecord(){
   }
 }
 
+function openDxnSyncFromTeam(){
+  if(role!=='leader')return;
+  document.getElementById('teamMemberClose')?.click();
+  leaderSection='dxn_sync';
+  switchTab('leader');
+}
 function openDxnSync(){
+  if(role!=='leader')return;
   leaderSection='dxn_sync';
   render();
 }
@@ -9037,6 +9044,7 @@ window.switchTab=switchTab;window.dxnNavGoBack=dxnNavGoBack;window.dxnNavGoForwa
             '<button type="button" class="team-member-search" id="teamMemberSearch">🔄 تحميل فريقي من سجل DXN</button>'+
             '<button type="button" id="teamTreeButton" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M12 8v4m-7 4v-2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2"/></svg>شجرة العضو</button>'+
           '</div>'+
+          (role==='leader'?'<button type="button" class="primary" style="width:100%;margin-top:10px" onclick="openDxnSyncFromTeam()">📂 مزامنة سجل أعضاء DXN — رفع Excel</button>':'')+
           '<div class="team-member-hint">يُحمّل فريقك تلقائيًا. اختر «شجرة العضو» لتتبّع الرعاة من أي عضو في فريقك حتى حسابك.</div>'+
         '</div>'+
         '<input id="teamMemberNumber" type="hidden" value="">'+
