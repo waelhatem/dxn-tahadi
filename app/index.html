@@ -7482,6 +7482,12 @@ function dxnSyncBuildRows(){
   const idx={};
   Object.keys(DXN_SYNC_ALIASES).forEach(k=>idx[k]=dxnSyncHeaderIndex(headers,DXN_SYNC_ALIASES[k]));
 
+  const requiredPoints=['personal_pv','personal_group_pv','total_group_pv','accumulated_group_pv','accumulated_promotion_pv','diamond_group_pv'];
+  if(idx.member_no>=0){
+    const missing=requiredPoints.filter(k=>idx[k]<0);
+    if(missing.length||new Set(requiredPoints.map(k=>idx[k])).size!==requiredPoints.length)
+      return {rows:[],invalid:[{row:1,message:'أعمدة النقاط الستة غير مكتملة أو متداخلة: '+missing.join(', ')}],duplicates:0};
+  }
   const firstRowMemberIdx=(()=>{
     const row=grid[0]||[];
     for(let i=0;i<row.length;i++){
@@ -9857,7 +9863,10 @@ window.switchTab=switchTab;window.dxnNavGoBack=dxnNavGoBack;window.dxnNavGoForwa
       try{
         // الفريق حُمّل من سجل DXN عند فتح التبويب؛ أعد استخدام النسخة نفسها
         // بدل تنزيل آلاف السجلات من الخادم في كل بحث بالاسم.
-        const members=Array.isArray(panel.__teamMembers)?panel.__teamMembers:[];
+        const fresh=await rpc('get_dxn_team_intelligence',{p_token:t,p_mode:'downline',p_limit:10000});
+        const members=Array.isArray(fresh?.members)?fresh.members:[];
+        if(Number(fresh?.count||0)>members.length)throw Error('لم يسترجع الخادم كامل الفريق؛ لا يمكن اعتماد نتائج بحث ناقصة.');
+        panel.__teamMembers=members;
         const rows=members.filter(row=>teamSearchMatches(row,'member_name',query));
         panel.__teamSearchRows=rows.slice();
 
@@ -9883,8 +9892,15 @@ window.switchTab=switchTab;window.dxnNavGoBack=dxnNavGoBack;window.dxnNavGoForwa
       return;
     }
 
-    const rows=panel.__teamMembers.filter(row=>teamSearchMatches(row,teamSearchMode,query));
-    renderTeamSearchResults(panel,rows);
+    try{
+      const fresh=await rpc('get_dxn_team_intelligence',{p_token:sessionToken(),p_mode:'downline',p_limit:10000});
+      const members=Array.isArray(fresh?.members)?fresh.members:[];
+      if(Number(fresh?.count||0)>members.length)throw Error('لم يسترجع الخادم كامل الفريق.');
+      panel.__teamMembers=members;
+      const rows=members.filter(row=>teamSearchMatches(row,teamSearchMode,query));
+      renderTeamSearchResults(panel,rows);
+      status.textContent='نتائج البحث من أحدث سجل DXN: '+rows.length;
+    }catch(err){status.textContent='تعذر البحث: '+String(err.message||err);renderTeamSearchResults(panel,[]);}
   }
 
   async function loadTeam(panel){
