@@ -45,16 +45,23 @@ async function load(){
  const next=Array.from({length:78},(_,i)=>i+1).find(i=>!answers[i])||78;
  page=Math.floor((next-1)/6);form();
 }
+function theme(i){
+ const palette=['1255bb 007670','6634b4 2055aa','007366 10568b','a12e62 6532a7','a54413 a02450','1647a8 5643b6','006855 006d8f','7030ae ab225d','125a96 007562','9b3147 913e0f','533eb0 14619c','00665e 254998','243f81 6d37a8'];
+ const [a,b]=palette[i].split(' ');
+ document.documentElement.style.setProperty('--accent','#'+a);
+ document.documentElement.style.setProperty('--end','#'+b);
+}
 function form(){
+ theme(page);
  const qs=ctx.questions.concat(ctx.open);
  const numbers=Array.from({length:6},(_,i)=>page*6+i+1);
  const count=()=>Object.values(answers).filter(Boolean).length;
- screenBox.innerHTML='<section><div class="row"><h2>'+(axes[page]||'تأملات شخصية')+'</h2><b id="count"></b></div><progress max="78"></progress><small>'+(page<12?'اختر مدى انطباق كل عبارة على ممارستك الحالية.':'إجاباتك النصية خاصة بك. اكتب «لا يوجد» عند عدم وجود ملاحظات.')+' تُحفظ الصفحة عند الانتقال أو الضغط على حفظ.</small></section>'+
- numbers.map(n=>'<fieldset><legend>'+n+' · '+esc(qs[n-1])+'</legend>'+(page===12?'<textarea aria-label="إجابة '+n+'" maxlength="1500" rows="3" name="q'+n+'">'+esc(answers[n]||'')+'</textarea>':'<div class="scale">'+['أبدًا','نادرًا','أحيانًا','غالبًا','دائمًا'].map((s,i)=>'<label><input type="radio" name="q'+n+'" value="'+(i+1)+'" '+(answers[n]==i+1?'checked':'')+'><span>'+s+'</span></label>').join('')+'</div>')+'</fieldset>').join('')+
+ screenBox.innerHTML='<section class="stage"><div class="eyebrow">الجزء '+(page+1)+' من 13</div><div class="row"><h2>'+(axes[page]||'تأملات شخصية')+'</h2><b id="count"></b></div><progress max="78"></progress><small>'+(page<12?'اختر مدى انطباق كل عبارة على ممارستك الحالية.':'إجاباتك النصية خاصة بك. اكتب «لا يوجد» عند عدم وجود ملاحظات.')+' تُحفظ الصفحة عند الانتقال أو الضغط على حفظ.</small></section>'+
+ numbers.map(n=>'<div class="question" role="group" aria-labelledby="prompt'+n+'"><div class="prompt" id="prompt'+n+'"><span class="num">'+n+'</span><span>'+esc(qs[n-1])+'</span></div>'+(page===12?'<textarea aria-label="إجابة '+n+'" maxlength="1500" rows="3" name="q'+n+'">'+esc(answers[n]||'')+'</textarea>':'<div class="scale">'+['أبدًا','نادرًا','أحيانًا','غالبًا','دائمًا'].map((s,i)=>'<label><input type="radio" name="q'+n+'" value="'+(i+1)+'" '+(answers[n]==i+1?'checked':'')+'><span>'+s+'</span></label>').join('')+'</div>')+'</div>').join('')+
  '<nav><button id="back" '+(!page?'disabled':'')+'>السابق</button><button id="save">حفظ</button><button class="primary" id="next">'+(page===12?'اعتماد وإصدار التقرير':'التالي ←')+'</button></nav>';
  function progress(){$('#count').textContent=count()+' / 78';$('progress').value=count()}
  progress();
- screenBox.oninput=e=>{if(e.target.name){answers[e.target.name.slice(1)]=e.target.value.trim();progress();msg.textContent=''}};
+ screenBox.oninput=e=>{if(e.target.name){answers[e.target.name.slice(1)]=e.target.value.trim();progress();$('#save').textContent='حفظ';msg.textContent=''}};
  function move(step){
  const missing=numbers.find(n=>!answers[n]);
  if(step>0&&missing){msg.textContent='أكمل السؤال '+missing;$('[name=q'+missing+']').focus();return}
@@ -78,6 +85,7 @@ function evidence(e){
  '<h3>سجل التدريبات</h3>'+e.training.map((t,i)=>'<p>'+['الأساسي','الاحترافي','المالي'][i]+' · '+(t?'مشاهدة '+t.watched+'، اجتياز '+t.passed+'، متوسط أفضل الدرجات '+(t.mean??'—'):'لا توجد بيانات')+'</p>').join('')+'الدروس المكتملة '+esc(e.lessons)+' · خطوات التدريب المكتملة '+esc(e.steps)+'<p>تاريخ تحديث المؤشرات · '+esc(e.asOf?.slice(0,10))+'</p></section>';
 }
 function report(d){
+ theme(0);
  screenBox.oninput=null;
  const s=d.summary,plan=d.plan||[],gaps=d.gaps||[];
  const date=new Date(d.date);
