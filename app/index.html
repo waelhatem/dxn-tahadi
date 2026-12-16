@@ -7266,20 +7266,20 @@ function leaderDailyPlan(){
 
 const DXN_SYNC_ALIASES={
   member_no:['member_no','member number','membernumber','رقم العضوية','رقم العضو','رقم عضوية dxn','رقم عضوية','العضوية','الرمز'],
-  member_name:['member_name','member name','name','الاسم','اسم العضو','اسم العضوية','الاسم الكامل'],
-  sponsor_member_no:['sponsor_member_no','sponsor number','sponsor member no','رقم الراعي','رقم المسجل','رقم المشرف','الراعي رقم'],
+  member_name:['member_name','member name','name','الاسم','اسم العضو','اسم العضوية','الاسم الكامل','الإسم الكامل'],
+  sponsor_member_no:['sponsor_member_no','sponsor number','sponsor member no','رقم الراعي','رقم المسجل','رقم المشرف','الراعي رقم','رمز الراعي'],
   sponsor_name:['sponsor_name','sponsor name','اسم الراعي','اسم المسجل','اسم المشرف','الراعي'],
   generation:['generation','gen','الجيل'],
-  rank:['rank','الرتبة','المرتبة','المستوى'],
+  rank:['rank','الرتبة','المرتبة','المستوى','الرتبة الرتبة'],
   dxn_status:['dxn_status','dxn status','status','حالة dxn','حالة العضوية','الحالة'],
-  downline_status:['downline_status','downline status','حالة الفريق','حالة الخط','حالة الداونلاين'],
-  join_date:['join_date','join date','date joined','تاريخ الانضمام','تاريخ الاشتراك','تاريخ العضوية'],
-  personal_pv:['personal_pv','personal pv','pv personal','personal points','personal pv points','pv','pv الشخصي','الـpv','النقاط الشخصية','النقاط الشخصيه','نقاط شخصية','نقاط العضو الشخصية'],
+  downline_status:['downline_status','downline status','حالة الفريق','حالة الخط','حالة الداونلاين','شبكة سفلية مباشرة جديدة'],
+  join_date:['join_date','join date','date joined','تاريخ الانضمام','تاريخ الاشتراك','تاريخ العضوية','تاريخ الإنضمام'],
+  personal_pv:['personal_pv','personal pv','pv personal','personal points','personal pv points','pv','pv الشخصي','الـpv','النقاط الشخصية','النقاط الشخصيه','نقاط شخصية','نقاط العضو الشخصية','PPV'],
   personal_group_pv:['personal_group_pv','personal group pv','group personal pv','personal group points','group personal points','pgpv','pv المجموعة الشخصية','pv المجموعة الشخصيه','نقاط المجموعة الشخصية','نقاط المجموعة الشخصيه','pv شخصي جماعي'],
-  total_group_pv:['total_group_pv','total group pv','group total pv','group total points','group pv','إجمالي pv المجموعة','اجمالي pv المجموعة','مجموع pv المجموعة','إجمالي نقاط المجموعة','مجموع نقاط المجموعة','إجمالي المجموعة','مجموع المجموعة'],
-  accumulated_group_pv:['accumulated_group_pv','accumulated group pv','group accumulated pv','accumulated pv','التراكمي','النقاط التراكمية','التراكمي للمجموعة','تراكمي المجموعة'],
-  accumulated_promotion_pv:['accumulated_promotion_pv','accumulated promotion pv','promotion pv','promotion','تراكمي الترقية','التراكمي للترقية','تراكمي الترفيع'],
-  diamond_group_pv:['diamond_group_pv','diamond group pv','diamond pv','diamond','pv الماس','المجموعة الماسية','الماس']
+  total_group_pv:['total_group_pv','total group pv','group total pv','group total points','group pv','إجمالي pv المجموعة','اجمالي pv المجموعة','مجموع pv المجموعة','إجمالي نقاط المجموعة','مجموع نقاط المجموعة','إجمالي المجموعة','مجموع المجموعة','TGPV'],
+  accumulated_group_pv:['accumulated_group_pv','accumulated group pv','group accumulated pv','accumulated pv','التراكمي','النقاط التراكمية','التراكمي للمجموعة','تراكمي المجموعة','قيمة نقاط المجموعة المتراكمة (GPV)'],
+  accumulated_promotion_pv:['accumulated_promotion_pv','accumulated promotion pv','promotion pv','promotion','تراكمي الترقية','التراكمي للترقية','تراكمي الترفيع','PV الترقية المتراكمة'],
+  diamond_group_pv:['diamond_group_pv','diamond group pv','diamond pv','diamond','pv الماس','المجموعة الماسية','الماس','DGPV']
 };
 let dxnSyncRows=[];
 let dxnSyncInvalid=[];
@@ -7339,7 +7339,7 @@ function dxnSyncNumber(v){
   const raw=String(v??'').trim();
   if(!raw) return {value:null,masked:false};
   const latin=dxnSyncDigits(raw);
-  if(latin==='***'||latin==='--'||latin==='—'||latin==='-') return {value:null,masked:true};
+  if(/^\*+$/.test(latin)||latin==='--'||latin==='—'||latin==='-') return {value:null,masked:true};
   let s=latin.replace(/\s/g,'');
   if(s.includes(',')&&s.includes('.')){
     if(s.lastIndexOf(',')>s.lastIndexOf('.')) s=s.replace(/\./g,'').replace(',','.');
