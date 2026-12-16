@@ -58,3 +58,12 @@ nav{gap:6px;padding-inline:6px}nav button{padding:10px 8px;font-size:14px}
  -webkit-text-stroke:.032em currentColor;
 }
 .question .num,.question .scale span::before{-webkit-text-stroke:0}
+.domain{padding:13px;margin:12px 0;overflow-wrap:anywhere}
+.domain summary{display:block}
+.domain summary b{flex:1;color:var(--ink)}
+.domain summary strong{color:#124cac;font-size:20px}
+.action{background:#e8f5f4;border-radius:12px;padding:12px}
+.task small{margin:6px 0}.task label{display:block;background:#e8f0ff;padding:9px;border-radius:9px;font-weight:bold}
+.stage #jump{background:#ffda82;color:#17274d;border:0}
+#today{line-height:1.8}
+@media print{.stage,.stage small{background:white;color:black}}
