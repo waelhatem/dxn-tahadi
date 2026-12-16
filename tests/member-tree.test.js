@@ -21,6 +21,18 @@ function fixture({role='member',own=first,root=leader,rows=records}={}){
     process:{env:{SUPABASE_SECRET_KEY:'test-only'}},console:{error(){}}});
   vm.runInContext(source,scope);
   scope.supabaseRpcRequest=async(fn,args)=>{
+    if(fn==='team_member_search'){
+      if(args.p_token!=='test')return {ok:false,data:{message:'invalid session'}};
+      assert.equal(args.p_root_member_no,null);
+      const rootNo=role==='leader'?root:own;
+      const targetRow=rows.find(m=>m.member_no===args.p_member_no);
+      let cursor=targetRow,depth=0;const seen=new Set();
+      while(cursor&&!seen.has(cursor.member_no)){
+        if(cursor.member_no===rootNo)return {ok:true,data:{found:true,in_team:true,member:{...targetRow,depth_from_target:depth},depth_from_target:depth}};
+        seen.add(cursor.member_no);cursor=rows.find(m=>m.member_no===cursor.sponsor_member_no);depth++;
+      }
+      return {ok:true,data:{found:!!targetRow,in_team:false,member:null}};
+    }
     assert.equal(fn,'bootstrap');
     if(args.p_token!=='test') return {ok:false};
     return {ok:true,data:{
@@ -110,7 +122,11 @@ test('the loaded team and the existing search use the same signed-in scope',asyn
   assert.equal(found.body.depth_from_target,3);
   assert.equal(found.body.member.personal_pv,123);
   const denied=await fixture()(target,{p_root_member_no:leader},'team_member_search');
-  assert.equal(denied.code,400);
+  assert.equal(denied.code,200);
+  assert.equal(denied.body.depth_from_target,2);
+  const outside=await fixture()(leader,{p_root_member_no:leader},'team_member_search');
+  assert.equal(outside.body.in_team,false);
+  assert.equal((await call(leader,{},'team_member_search')).body.depth_from_target,0);
 });
 
 test('the team tab opens a dedicated dialog independent of the normal search field',()=>{
