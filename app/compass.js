@@ -16,10 +16,15 @@ async function work(fn){
  try{await fn();msg.textContent=''}catch(e){msg.textContent=e.message}
  finally{busy=false;screenBox.inert=who.inert=false}
 }
+function cleanCode(value){
+ const cleaned=value.replace(/[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069\uFEFF]/g,'').toLowerCase();
+ const matches=cleaned.match(/[a-f0-9]{24}/g)||[];
+ return matches.length===1?matches[0]:cleaned;
+}
 function login(){
  who.innerHTML='';
- screenBox.innerHTML='<section><h2>الدخول إلى التجربة</h2><p>استخدم رمز التجربة الخاص بك. تُحفظ النتائج في قاعدة الاختبار فقط.</p><form class="row"><input required autocomplete="off" type="password" placeholder="رمز التجربة" aria-label="رمز التجربة"><button class="primary">دخول</button></form></section>';
- $('form').onsubmit=e=>{e.preventDefault();code=$('input').value.trim();work(start)};
+ screenBox.innerHTML='<section><h2>الدخول إلى التجربة</h2><p>استخدم رمز التجربة الخاص بك. تُحفظ النتائج في قاعدة الاختبار فقط.</p><form class="row"><input required autocomplete="off" dir="ltr" autocapitalize="none" spellcheck="false" type="password" placeholder="رمز التجربة" aria-label="رمز التجربة"><button class="primary">دخول</button></form></section>';
+ $('form').onsubmit=e=>{e.preventDefault();code=cleanCode($('input').value);if(!/^[a-f0-9]{24}$/.test(code)){msg.textContent='الصق رمزًا واحدًا فقط من 24 حرفًا ورقمًا.';return}work(start)};
 }
 async function start(){
  ctx=await call('start');
@@ -94,6 +99,11 @@ function report(d){
  }));
  $('#print').onclick=()=>{const closed=[...document.querySelectorAll('details:not([open])')];closed.forEach(x=>x.open=true);window.print();closed.forEach(x=>x.open=false)};
  window.scrollTo(0,0);
+}
+const invite=location.hash.match(/^#trial=([a-f0-9]{24})$/i);
+if(invite){
+ code=invite[1].toLowerCase();
+ history.replaceState(null,'',location.pathname);
 }
 if(location.search.includes('enter')||(!code&&!localStorage.dxn_session))login();
 else work(async()=>{try{await start()}catch(e){login();throw e}});
