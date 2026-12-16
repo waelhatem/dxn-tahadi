@@ -267,116 +267,18 @@ async function teamMemberTree(args){
 }
 
 async function teamMemberSearchInRoot(args){
-  if(!SUPABASE_SECRET_KEY) throw new Error('SUPABASE_SECRET_KEY غير مضبوط في Vercel');
-  const token=String(args&&args.p_token||'').trim();
-  const requestedRootInput=String(args&&args.p_root_member_no||'').trim();
-  const targetNo=String(args&&args.p_member_no||'').trim();
-  if(!token) throw new Error('جلسة الدخول غير موجودة');
-  if(!targetNo) throw new Error('رقم العضوية المطلوب البحث عنه غير موجود');
-  if(!/^\d{9}$/.test(targetNo)){
-    throw new Error('رقم العضوية يجب أن يتكوّن من 9 أرقام');
-  }
-
-  const {role,rootNo:ownNo}=await teamAccountScope(token);
-  // عند البحث من حقل «بحث في فريقي» لا يطلب النظام من المستخدم
-  // إدخال رقم جذر أو تحميل الفريق أولاً.
-  const requestedRoot=requestedRootInput||ownNo;
-
-  if(!/^\d{9}$/.test(requestedRoot)){
-    throw new Error('تعذر تحديد رقم العضوية المرتبط بالحساب الحالي');
-  }
-
-  if(role==='member' && requestedRoot!==ownNo){
-    throw new Error('لا يمكن للعضو اختيار عضو آخر كجذر للفريق');
-  }
-
-  const fields=[
-    'member_no','member_name','sponsor_member_no','sponsor_name','generation',
-    'rank','dxn_status','downline_status','join_date',
-    'personal_pv','personal_group_pv','total_group_pv',
-    'accumulated_group_pv','accumulated_promotion_pv','diamond_group_pv',
-    'accumulated_group_pv_masked','accumulated_promotion_pv_masked','diamond_group_pv_masked',
-    'source','source_updated_at','created_at','updated_at'
-  ].join(',');
-
-  const rows=await supabaseRestRequest(
-    '/rest/v1/dxn_team_members?select='+encodeURIComponent(fields)+'&limit=10000',
-    SUPABASE_SECRET_KEY,15000
-  );
-  if(!rows.ok || !Array.isArray(rows.data)){
-    throw new Error((rows.data&&(rows.data.message||rows.data.error||rows.data.hint))||rows.text||'تعذر البحث في سجل DXN');
-  }
-
-  const all=rows.data;
-  const byNo=new Map(
-    all
-      .map(row=>[String(row&&row.member_no||'').trim(),row])
-      .filter(([no])=>no)
-  );
-
-  const root=byNo.get(requestedRoot);
-  const target=byNo.get(targetNo);
-  if(!root) throw new Error('العضو الأساسي غير موجود في سجل DXN');
-  if(!target) throw new Error('لم يتم العثور على رقم العضوية في سجل DXN');
-
-  if(targetNo===requestedRoot){
-    return {
-      ok:true,
-      found:true,
-      in_team:true,
-      member:{...target,depth_from_target:0},
-      depth_from_target:0
-    };
-  }
-
-  const children=new Map();
-  for(const row of all){
-    const sponsor=String(row&&row.sponsor_member_no||'').trim();
-    const no=String(row&&row.member_no||'').trim();
-    if(!sponsor||!no) continue;
-    if(!children.has(sponsor)) children.set(sponsor,[]);
-    children.get(sponsor).push(row);
-  }
-
-  const queue=[{row:root,depth:0}];
-  const seen=new Set([requestedRoot]);
-  let foundDepth=null;
-
-  while(queue.length){
-    const current=queue.shift();
-    for(const child of (children.get(String(current.row.member_no||'').trim())||[])){
-      const no=String(child.member_no||'').trim();
-      if(!no||seen.has(no)) continue;
-      seen.add(no);
-      const depth=current.depth+1;
-
-      if(no===targetNo){
-        foundDepth=depth;
-        break;
-      }
-      // لا نضع حداً اصطناعياً للأجيال؛ seen يمنع الدوران في البيانات. 
-      queue.push({row:child,depth});
-    }
-    if(foundDepth!==null) break;
-  }
-
-  if(foundDepth===null){
-    return {
-      ok:true,
-      found:true,
-      in_team:false,
-      member:null,
-      depth_from_target:null
-    };
-  }
-
-  return {
-    ok:true,
-    found:true,
-    in_team:true,
-    member:{...target,depth_from_target:foundDepth},
-    depth_from_target:foundDepth
-  };
+  const token=String(args?.p_token||'').trim();
+  const target=String(args?.p_member_no||'').trim();
+  if(!token)throw Error('جلسة الدخول غير موجودة');
+  if(!/^\d{9}$/.test(target))throw Error('رقم العضوية يجب أن يتكوّن من 9 أرقام');
+  if(!SUPABASE_SECRET_KEY)throw Error('تعذّر الاتصال بسجل الفريق');
+  // Resolve the root inside the authenticated database function, never from browser state.
+  const response=await supabaseRpcRequest('team_member_search',{
+    p_token:token,p_root_member_no:null,p_member_no:target
+  },SUPABASE_SECRET_KEY,15000);
+  if(!response.ok)throw Error(response.data?.message||response.data?.error||'تعذر البحث في سجل DXN');
+  if(!response.data||typeof response.data.found!=='boolean')throw Error('استجابة البحث غير صالحة');
+  return response.data;
 }
 
 async function directTeamIntelligenceFromTable(args){
