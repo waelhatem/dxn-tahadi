@@ -27,9 +27,19 @@ function begin(draft){
       receipt.sponsorCode!==sponsorCode||!/^\d{5,15}$/.test(sponsorCode)||!/^\d{5,15}$/.test(receipt.code)||typeof receipt.code!=='string')throw Error('Incomplete receipt')
    if(issued&&issued.code!==receipt.code)throw Error('Ticket already assigned')
    const now=new Date().toISOString()
-   issued??=Object.freeze({id,name,code:receipt.code,country,email,sponsor:receipt.sponsorName,sponsorCode,password,status:'not_delivered',createdAt:now,updatedAt:now})
+   issued??=Object.freeze({id,name,code:receipt.code,country,email,sponsor:receipt.sponsorName,sponsorCode,password,status:'not_delivered',activationStatus:'pending',createdAt:now,updatedAt:now})
    return issued
   }
  }
 }
-module.exports={begin}
+// Only consume a trusted result tied to this registration, never user form input.
+function activationStatus(entry, result){
+ if(!entry||!/^\d{5,15}$/.test(entry.code))return 'unissued'
+ if(entry.activationStatus==='active')return 'active'
+ if(!result)return entry.activationStatus||'pending'
+ if(result.ticketId!==entry.id||result.code!==entry.code)return 'unknown'
+ if(result.confirmation==='explicit_active')return 'active'
+ if(result.confirmation==='explicit_inactive')return 'pending'
+ return 'unknown'
+}
+module.exports={begin,activationStatus}
