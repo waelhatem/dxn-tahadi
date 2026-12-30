@@ -48,7 +48,7 @@ footer{display:flex;gap:12px;margin-top:20px}footer button{padding:12px 17px;bac
 #reveal{color:#043936;background:#ffe4a3;border-radius:9px;padding:5px 12px;font-size:14px}
 #secret{letter-spacing:1px;font-size:17px}
 #dataReview summary{cursor:pointer;font-weight:800;padding:10px 0}
-#swap{background:#fff5d9;padding:12px;border-radius:12px}#swapBtn{background:#055848;color:white;padding:9px 15px;border-radius:10px}[data-summary] div{border-bottom:1px solid #d3e4dd;padding:8px 0;line-height:1.5}[data-summary] small{display:block;color:#42675f;margin:0}[data-summary] bdi{display:block;font-weight:800;text-align:start;overflow-wrap:anywhere}</style><!--Copyright 2018 Boutros International. (http://www.boutrosfonts.com)
+#swap{background:#fff5d9;padding:12px;border-radius:12px}#swapBtn{background:#055848;color:white;padding:9px 15px;border-radius:10px}[data-summary] div{border-bottom:1px solid #d3e4dd;padding:8px 0;line-height:1.5}[data-summary] small{display:block;color:#42675f;margin:0}[data-summary] bdi{display:block;font-weight:800;text-align:start;overflow-wrap:anywhere}.dob{border:none;padding:0;margin:14px 0;min-width:0}.dob legend{padding:0;font-weight:800}.dob legend:before{content:"* ";color:#be2435}.dob div{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:9px;direction:rtl}.dob span{min-width:0;color:#29584e;font-size:15px}.dob input{text-align:center;padding:8px 3px;font:700 18px Arial;min-width:0}.dob input::placeholder{color:#80958e;font-weight:400}</style><!--Copyright 2018 Boutros International. (http://www.boutrosfonts.com)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -152,7 +152,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <label>رقم عضوية الراعي<input name="sponsorNo" dir="ltr" required inputmode="numeric" pattern="[0-9]{9}" title="أدخل 9 أرقام" maxlength="9"></label></section>
 <section hidden><h3>بيانات العضو الجديد</h3>
 <label>الاسم الكامل كما في الوثيقة<input name="fullName" required minlength="3" maxlength="140"></label>
-<label>تاريخ الميلاد<input name="birth" type="date" required></label>
+<fieldset class="dob"><legend>تاريخ الميلاد</legend><div>
+<span>اليوم<input dir="ltr" aria-label="اليوم" name="day" inputmode="numeric" autocomplete="bday-day" maxlength="2" placeholder="15" required></span><span>الشهر<input dir="ltr" aria-label="الشهر" name="month" inputmode="numeric" autocomplete="bday-month" maxlength="2" placeholder="05" required></span><span>السنة<input dir="ltr" aria-label="السنة" name="year" inputmode="numeric" autocomplete="bday-year" maxlength="4" placeholder="1990" required></span>
+</div></fieldset><label style="display:none">تاريخ الميلاد<input name="birth" type="hidden"></label>
 <label>الجنس<select name="gender" required><option value="">اختر</option><option>ذكر</option><option>أنثى</option></select></label>
 <label>رقم الهوية أو جواز السفر التجريبي<input required name="ic" dir="ltr" maxlength="40" placeholder="TEST12345"></label><label>الجنسية<input name="nationality" required maxlength="70"></label></section>
 <section hidden><h3>الإقامة والتواصل</h3>
@@ -433,13 +435,26 @@ function show(){
  }
  out.textContent='';mask();if(i===3){drawTicket();checkProfile()}d.scrollTop=0
 }
-function reset(){$('#checkResult').hidden=true;$('#checkResult').textContent='';ticket=null;mask();for(const id of ['ref','applicant','mail','marketValue','sponsorValue','codeValue'])$('#'+id).textContent=''
+function reset(){a.birth.value="";$('#checkResult').hidden=true;$('#checkResult').textContent='';ticket=null;mask();for(const id of ['ref','applicant','mail','marketValue','sponsorValue','codeValue'])$('#'+id).textContent=''
  f.reset();locate();i=0;for(let t of f.elements)t.setCustomValidity('');sum.textContent='';out.textContent='';country()}
 function openDxnDraft(){reset();show();d.showModal()}
-a.birth.max=new Date().toISOString().slice(0,10)
+const birthParts=[a.day,a.month,a.year]
+function validateBirth(){
+ const [dd,mm,yy]=birthParts.map(el=>el.value.trim())
+ const date=new Date(+yy,+mm-1,+dd)
+ let invalid,reason
+ if(!/^[0-9]{4}$/.test(yy)||+yy<1000){invalid=a.year;reason='أدخل السنة بأربعة أرقام'}
+ else if(!(+mm>=1&&+mm<=12)){invalid=a.month;reason='أدخل الشهر من 1 إلى 12'}
+ else if(!(+dd>=1&&date.getDate()===+dd&&date.getMonth()===+mm-1)){invalid=a.day;reason='راجع عدد أيام الشهر'}
+ else if(date>new Date()){invalid=a.year;reason='لا يمكن أن يكون الميلاد في المستقبل'}
+ if(invalid){invalid.setCustomValidity(reason);invalid.reportValidity();return false}
+ a.birth.value=[yy,mm.padStart(2,'0'),dd.padStart(2,'0')].join('-')
+ return true
+}
 f.oninput=({target:t})=>{
  if(pending)cancelLookup()
  t.setCustomValidity('')
+ if(birthParts.includes(t)){for(const el of birthParts)el.setCustomValidity('');a.birth.value='';t.value=t.value.replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16).replace(/[^0-9]/g,'')}
  if(['phone','sponsorNo','ic','zip'].includes(t.name))t.value=t.value.replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16)
  if(t===a.zip){cancelLookup();$('#zipAlert').hidden=true}
  if(t===a.market||t===a.residence)country();if(t===a.residence){a.region.value=a.province.value=''}
@@ -465,6 +480,7 @@ function finish(){
 f.onsubmit=async e=>{
  e.preventDefault()
  if(i===3){finish();return}
+ if(i===1&&!validateBirth())return
  for(let t of pages[i].querySelectorAll('input:enabled')){
  t.value=t.value.trim()
  if(t.required&&(!t.value||t.value.length<t.minLength))t.setCustomValidity('أكمل الحقل')
