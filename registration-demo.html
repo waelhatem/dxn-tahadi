@@ -183,6 +183,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <button type="button" id="openOrder">فتح قائمة الشراء</button>
 <p id="orderNote" role="status">معاينة فقط. لا يصدر رقم عضوية ولا يُرسل طلب شراء.</p>
 <div id="productList"></div>
+</section><section hidden id="audit" style="background:#edf8f4;padding:1rem;border-radius:18px;margin:1rem 0">
+<h3>نتيجة مراجعة DXN</h3><p id="auditCount"></p><div id="auditRows"></div>
+<h4>الإقرار الظاهر في صفحة المراجعة</h4><blockquote dir="auto" id="statement" style="margin:0;background:white;padding:1rem;border-radius:12px;overflow-wrap:anywhere"></blockquote>
+<label id="ackRow" hidden><input type="checkbox" id="ack"> قرأت الإقرار الظاهر وأوافق عليه لأغراض التجربة فقط.</label>
+<p id="ackStatus" role="status"></p>
 </section><p id="notice" role="alert"></p><img hidden id="proof" style="width:100%" alt="نتيجة الاختبار">
 <footer><button type="button" data-back>السابق</button><button type="submit">التالي</button></footer>
 <small>نسخة تجريبية • استخدم بيانات وهمية فقط</small>
@@ -444,7 +449,32 @@ function suggestName(s){
  const names={وائل:'Wael',حاتم:'Hatem',سعيد:'Saeed',محمد:'Mohammed',احمد:'Ahmed',خالد:'Khalid',حسن:'Hassan',حسين:'Hussein',علي:'Ali',اسماعيل:'Ismail',عفراء:'Afraa',محفوظ:'Mahfoud',عبد:'Abdul',الله:'Allah',عبدالله:'Abdullah',فاطمة:'Fatima',عمر:'Omar',ابراهيم:'Ibrahim',يوسف:'Yousef',ريم:'Reem',نور:'Noor',مريم:'Maryam',سارة:'Sara',سعيده:'Saeeda',مصطفى:'Mustafa',محمود:'Mahmoud',سعد:'Saad',صالح:'Saleh',عباس:'Abbas',حيدر:'Haider',زيد:'Zaid',زينب:'Zainab',مصعب:'Musab',سالم:'Salem'}
  return s.replace(/[ًٌٍَُِّْـ]/g,'').replace(/[ء-ي]+/g,w=>names[w.replace(/[أإآ]/g,'ا')]||[...w].map(c=>c==='ء'?"'":sounds[alphabet.indexOf(c)]||c).join('').toLowerCase().replace(/^./,c=>c.toUpperCase()))
 }
+function reviewReport(result){
+ const titles={region:'المحافظة',market:'دولة التسجيل',sponsorNo:'رقم الراعي',sponsorName:'اسم الراعي',fullName:'الاسم الكامل',birth:'تاريخ الميلاد',gender:'الجنس',nationality:'الجنسية',ic:'الهوية أو جواز السفر',phone:'الهاتف',email:'البريد الإلكتروني',en:'العنوان',city:'المدينة',zip:'الرمز البريدي',lang:'اللغة'}
+ const rows=Object.entries(result.checks||{}).filter(([k])=>Object.hasOwn(titles,k))
+ const count=rows.filter(([,v])=>v==='match').length
+ const ready=rows.length>0&&count===rows.length&&!!result.declaration
+ $('#auditRows').replaceChildren()
+ $('#auditCount').textContent=rows.length?'تطابق '+count+' من '+rows.length+' من الحقول المفحوصة.':'تعذرت قراءة الحقول.'
+ for(const [key,v] of rows){
+  const line=document.createElement('div')
+  line.style.cssText='padding:.5rem 0;border-bottom:1px solid #cfe3dc;color:'+(v==='match'?'#075946':'#844509')
+  line.textContent=titles[key]+' — '+(v==='match'?'مطابق':v==='different'?'تحتاج القيمة إلى مراجعة':'تعذرت المطابقة')
+  $('#auditRows').append(line)
+ }
+ $('#statement').textContent=result.declaration||'تعذرت قراءة إقرار واضح. لم تُسجّل موافقة.'
+ $('#ackRow').hidden=!ready
+ $('#ack').checked=false
+ $('#ack').disabled=!ready
+ $('#ackStatus').textContent=''
+ $('#ack').onchange=()=>{$('#ackStatus').textContent=$('#ack').checked?'تم تأكيد القراءة محليًا فقط. لم تُرسل الموافقة إلى DXN.':''}
+ $('#audit').hidden=false
+ $('#confirm').hidden=true
+ btn.hidden=true
+ out.textContent='توقف الوكيل عند المراجعة. لم يقبل الاتفاقية أو ينشئ عضوية أو يجرِ شراءً أو يحفظ في الخزنة.'
+}
 function show(){
+ $('#audit').hidden=true;$('#statement').textContent='';$('#ack').checked=false;$('#ack').disabled=true
  orderPanel.hidden=true;btn.hidden=false
 
  cancelLookup()
@@ -491,7 +521,7 @@ function reset(){
  a.birth.value='';country();locate();i=0;summary.replaceChildren();show()
 }
 function openDxnDraft(){reset();d.showModal()}
-back.onclick=()=>{if(!busy&&!orderPanel.hidden){show();return}if(!busy&&i){i--;returnReview=false;show()}}
+back.onclick=()=>{if(!busy&&!$('#audit').hidden){agree.checked=false;show();return}if(!busy&&!orderPanel.hidden){show();return}if(!busy&&i){i--;returnReview=false;show()}}
 $('[data-close]').onclick=()=>d.close()
 d.onclose=reset;window.onpagehide=()=>{d.close();reset()}
 function validate(k){
@@ -518,7 +548,7 @@ async function preview(){
  const response=await fetch('/api/dxn-preview',{method:'POST',headers:{'Content-Type':'application/json','X-Draft-Test':'1'},body:JSON.stringify({read:true,review:true,contact:{residence:nation(),ic:a.ic.value,email:a.email.value,phone:a.phone.value.replace(/[\s()-]/g,'')},sponsor:a.sponsorNo.value,draft})})
  const result=await response.json().catch(()=>({stage:'http_'+response.status}))
  if(token!==serial)return
- if(result.stage==='review_reached'){out.textContent='وصل الوكيل إلى صفحة المراجعة في DXN وتوقف قبل الموافقة على الاتفاقية. لم يُنشئ عضوية أو يحفظ في الخزنة.';btn.hidden=true;return}
+ if(result.stage==='review_reached'){reviewReport(result);return}
  if(result.stage==='review_unknown'||result.stage==='review_click'){out.textContent='لم يتأكد الوكيل من ظهور صفحة المراجعة. توقف دون الضغط مرة أخرى.';return}
  if(result.stage==='profile_unknown'){out.textContent='تعذر التحقق من نموذج الملف الشخصي أو مفتاح الهاتف. توقف الوكيل قبل المتابعة.';return}
  if(result.stage==='needs_fields'){
@@ -546,11 +576,11 @@ async function preview(){
  proof.src='data:image/jpeg;base64,'+result.image;proof.hidden=false;out.textContent='تطابق رقم الراعي مع الاسم الذي أعاده DXN. انتهى اختبار التعبئة دون إنشاء عضوية أو حفظ في الخزنة.'+(result.withheld?' لم تُرسل الهوية أو بيانات التواصل.':'')
  }else out.textContent=({busy:'انتظر دقيقة ثم أعد المحاولة.',sponsor_unconfirmed:'لم يُرجع DXN اسم الراعي. راجع رقم العضوية.',country_unconfirmed:'لم نجد دولة التسجيل في قائمة DXN.',fresh_form_required:'لم يجهز حقل اسم الراعي في DXN.',code_unconfirmed:'تعذرت تعبئة رقم الراعي.',sponsor_changed:'تغيّرت بيانات الراعي أثناء الاختبار.',invalid_draft:'راجع تنسيق البيانات قبل المتابعة.',http_403:'تعذر التحقق من جلسة الاختبار. أعد فتح النسخة التجريبية.'})[result.stage]||'توقف الاختبار عند '+({runtime:'تحميل المتصفح',launch:'تشغيل المتصفح',open:'فتح موقع DXN',retail_prompt:'إغلاق نافذة متجر التجزئة',store_prompt:'إغلاق اقتراح تبديل الدولة',intro_click:'متابعة تعليمات التسجيل',wait_intro:'تحميل تعليمات التسجيل',intro:'فتح تعليمات التسجيل',profile:'تحميل نموذج التسجيل',country:'اختيار الدولة',sponsor:'التحقق من الراعي',applicant:'تعبئة بيانات العضو',gender:'اختيار الجنس',nationality:'اختيار الجنسية',birth:'إدخال تاريخ الميلاد',state:'اختيار المحافظة',language:'اختيار اللغة',password:'تعبئة كلمة المرور',requirements:'فحص الحقول المطلوبة',capture:'التقاط صورة النتيجة'}[result.stage]||'الاتصال بالخادم')+(result.reason==='timeout'?' بسبب انتهاء مهلة الانتظار':'')+' ('+result.stage+'). لم تُنشأ عضوية.'
  }catch{if(token===serial)out.textContent='تعذّر الاتصال بخدمة الاختبار.'}
- finally{if(token===serial){busy=false;btn.disabled=back.disabled=agree.disabled=false;if(!steps[i])btn.textContent=orderPanel.hidden?'الوصول إلى مراجعة DXN':'اختبار التعبئة فقط';out.scrollIntoView({block:'center'})}}
+ finally{if(token===serial){busy=false;btn.disabled=back.disabled=agree.disabled=false;if(!steps[i])btn.textContent=orderPanel.hidden?'الوصول إلى مراجعة DXN':'اختبار التعبئة فقط';($('#audit').hidden?out:$('#audit')).scrollIntoView({block:'start'})}}
 }
 f.onsubmit=async event=>{
  event.preventDefault()
- if(busy||pending)return
+ if(busy||pending||!$('#audit').hidden)return
  const k=steps[i]
  if(!k&&orderPanel.hidden)return preview()
  if(!k)return
