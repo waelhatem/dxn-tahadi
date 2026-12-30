@@ -5,6 +5,7 @@ test('encrypted roundtrip, failed commit, retry and tamper rejection',async()=>{
  const html=fs.readFileSync(__dirname+'/../app/membership-keys.html','utf8')
  const source=html.slice(html.indexOf('  async function importAgentInbox'),html.indexOf('  async function enter('))
  let pub,fail=false,acks=0
+ const document={getElementById:()=>({})}
  const vault={entries:[]},box={enabled:true,items:[]}
  const cloud=async(action,p)=>{
  if(action==='agent_key'){pub=p;box.kid=p.id;return}
