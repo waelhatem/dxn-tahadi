@@ -1,0 +1,20 @@
+// Server only. Called after verified completion, never by the public test route.
+const {webcrypto:{subtle},randomBytes}=require('node:crypto')
+async function completeRegistration(ticket,receipt,db){
+ const e=ticket.record(receipt)
+ if(!/^\d{9}$/.test(e.code)||!/^\d{9}$/.test(e.sponsorCode)||e.code===e.sponsorCode||!/^\d{4}-\d{2}-\d{2}$/.test(receipt.joinDate)||new Date(receipt.joinDate).toISOString().slice(0,10)!==receipt.joinDate)throw Error('Missing registry fields')
+ const [key]=await db('GET','/rest/v1/dxn_agent_keys?select=id,spki&limit=1')
+ if(!key)throw Error('Inbox not provisioned')
+ const pub=await subtle.importKey('spki',Buffer.from(key.spki,'base64'),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt'])
+ if(pub.algorithm.modulusLength!==3072)throw Error('Unexpected inbox key')
+ const raw=randomBytes(32),iv=randomBytes(12)
+ const aes=await subtle.importKey('raw',raw,'AES-GCM',false,['encrypt'])
+ const wrapped=await subtle.encrypt('RSA-OAEP',pub,raw)
+ raw.fill(0)
+ const data=await subtle.encrypt({name:'AES-GCM',iv,additionalData:Buffer.from([key.id,e.id,e.code,e.sponsorCode].join(':'))},aes,Buffer.from(JSON.stringify(e)))
+ const packet={iv:iv.toString('base64'),data:Buffer.from(data).toString('base64'),wrapped:Buffer.from(wrapped).toString('base64')}
+ const added=await db('POST','/rest/v1/rpc/agent_record_v1',{ticket:e.id,kid:key.id,code:e.code,applicant:e.name,sponsor:e.sponsorCode,joined:receipt.joinDate,packet})
+ if(typeof added!=='boolean')throw Error('Unconfirmed write')
+ return {id:e.id,code:e.code,added}
+}
+module.exports={completeRegistration}
