@@ -163,7 +163,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <label>المنطقة أو مكتب البريد<input name="area" list="offices" maxlength="100" placeholder="اسم المنطقة"></label><datalist id="offices"></datalist><label>العنوان بالعربية أو الإنجليزية<input name="address" required maxlength="220" placeholder="الحي، الشارع، رقم المنزل"></label>
 <label>العنوان الإنجليزي للمراجعة<input name="en" required dir="ltr" maxlength="400"></label>
 
-<label>الرمز البريدي<input name="zip" autocomplete="off" aria-describedby="zipAlert" dir="ltr" maxlength="16" placeholder="اتركه فارغاً للبحث التلقائي"></label><p id="zipAlert" role="alert" style="color:#942b26" hidden></p>
+<label>الرمز البريدي<input name="zip" autocomplete="off" aria-describedby="zipAlert" dir="ltr" maxlength="16" placeholder="اتركه فارغاً للبحث التلقائي"></label><p id="zipAlert" aria-live="polite" style="color:#075a4b" hidden></p>
 <div hidden><div id="choices"></div><p id="postHint"></p></div>
 <small>عند ترك الرمز فارغاً، تُستخدم أسماء المناطق فقط للبحث عبر Photon عند المراجعة. © <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">OpenStreetMap</a></small><label>الهاتف مع مفتاح الدولة<input name="phone" type="tel" dir="ltr" required maxlength="24" placeholder="+964…" title="أدخل مفتاح الدولة مع الرقم"></label>
 <label>البريد الإلكتروني للتفعيل<input name="email" type="email" dir="ltr" required maxlength="254"></label><label>اللغة المفضلة<select required name="lang"><option>English</option><option>العربية</option></select></label></section>
@@ -267,20 +267,18 @@ function officeMatch(){
 function checkZip(){
  const alert=$('#zipAlert')
  alert.hidden=true
- alert.textContent=''
- a.zip.setCustomValidity('')
- if(nation()!=='IQ')return true
+ a.zip.readOnly=false
+ if(nation()!=='IQ')return
  const {hits}=officeMatch()
- if(hits.length!==1)return true
+ if(hits.length!==1)return
  const [office,code]=hits[0]
- if(!a.zip.value.trim())a.zip.value=code
- if(a.zip.value.trim()===code)return true
- alert.textContent='الرمز لا يطابق مكتب '+office+'. الرمز المسجّل هو '+code+'، عدّل الرمز أو راجع اسم المنطقة.'
+ a.zip.value=code
+ a.zip.readOnly=true
+ alert.textContent='مكتب '+office+' • '+code
  alert.hidden=false
- a.zip.setCustomValidity(alert.textContent)
- return false
 }
 function locate(){
+ a.zip.readOnly=false
  $('#zipAlert').hidden=true
  $('#zipAlert').textContent=''
  a.zip.setCustomValidity('')
@@ -304,7 +302,7 @@ function locate(){
  const {rows,hits}=officeMatch()
  for(const [name] of rows)list.append(new Option(name,name))
  if(hits.length===1){
- a.zip.value=hits[0][1]
+ checkZip()
  $('#postHint').textContent='البريد العراقي • مكتب '+hits[0][0]+' • تأكد من أن المكتب يخدم عنوانك.'
  }else $('#postHint').textContent=rows.length?'حدّد المنطقة أو مكتب البريد بدقة، أو أدخل الرمز يدوياً.':'لم نجد دليلاً لهذه المحافظة. أدخل الرمز إن كنت تعرفه.'
 }
@@ -422,7 +420,9 @@ back.onclick=()=>{i--;show()}
 done.onclick=$('[data-close]').onclick=()=>d.close()
 d.onclose=reset;window.onpagehide=()=>{d.close();reset()}
 function finish(){
- if(!ticket||ticket.code||!checkProfile())return
+ if(!ticket||ticket.code)return
+ checkZip()
+ if(!checkProfile())return
  ticket.code='DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase()
  drawTicket()
  $('#checkResult').hidden=true
@@ -437,7 +437,7 @@ f.onsubmit=async e=>{
  if(t===a.phone&&!/^\+?[1-9]\d{6,14}$/.test(t.value.replace(/[\s()-]/g,'')))t.setCustomValidity('راجع مفتاح الدولة والرقم')
  if(t===a.en&&(!/[a-z]/i.test(t.value)||/[\u0600-\u06ff]/.test(t.value)))t.setCustomValidity('راجع العنوان الإنجليزي')
  }
- if(i===2&&!checkZip()){a.zip.reportValidity();return}
+ if(i===2)checkZip()
  if(pending||!f.reportValidity())return
  if(i===2&&!a.zip.value&&nation()&&a.city.value.trim()&&(sy?a.province:a.region).value.trim()){
  const expected=seq+1
