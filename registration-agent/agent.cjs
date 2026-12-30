@@ -161,6 +161,12 @@ async function requiredFields(page,draft,verifiedName){
    const required=c.required||c.getAttribute('aria-required')==='true'||star||/[*＊]/.test(title)||field?.querySelector('[data-required=true],.required')
    const invalid=c.getAttribute('aria-invalid')==='true'||c.validity?.valid===false
    const check=c.type==='checkbox'||c.getAttribute('role')==='checkbox'
+   // DXN mirrors its no-sponsor button with an unnamed checkbox under the starred code label.
+   const alternate=check&&c.type==='checkbox'&&!c.name&&!c.id&&!c.labels?.length&&c.parentElement.querySelector(':scope > #noSponsorCode[role=checkbox]')
+   if(alternate&&confirmed&&!invalid&&!c.required&&c.getAttribute('aria-required')!=='true'&&!alternate.matches('[aria-required=true],[aria-invalid=true]')){
+    if(c.checked||alternate.getAttribute('aria-checked')==='true')result.push({key:'',label:'خيار عدم وجود راعٍ محدد رغم وجود رقم الراعي'})
+    continue
+   }
    const v=String(c.tagName==='BUTTON'?(c.innerText||c.value||''):(c.value||c.innerText||'')).trim()
    const empty=check?!(c.checked||c.getAttribute('aria-checked')==='true'):c.type==='radio'?!controls.some(t=>t.type==='radio'&&t.name===c.name&&t.checked):!v||c.hasAttribute('data-placeholder')||/^(-+\s*)?(select|choose|اختر)\b/i.test(v)
    if(!invalid&&!(required&&(empty||(!genderProvided&&/^(male|female)$/i.test(v)))))continue
