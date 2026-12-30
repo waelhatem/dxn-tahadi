@@ -20,3 +20,7 @@ const event={ticketId:'t',code:row.code}
 assert.equal(status(row,event),'unknown')
 assert.equal(status(row,{...event,confirmation:'explicit_active'}),'active')
 assert.equal(status(row,{...event,confirmation:'explicit_active',ticketId:'other'}),'unknown')
+
+assert.equal(status(row,{...event,step:'first_login_activation_form'}),'inactive')
+assert.equal(status(row,{...event,step:'first_login_activation_form',confirmation:'explicit_active'}),'active')
+assert.equal(status(row,{...event,step:'network_error'}),'unknown')
