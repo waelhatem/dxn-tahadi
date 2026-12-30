@@ -152,6 +152,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <label>رقم عضوية الراعي<input name="sponsorNo" dir="ltr" required inputmode="numeric" pattern="[0-9]{9}" title="أدخل 9 أرقام" maxlength="9"></label>
 
 <label>الاسم الكامل كما في الوثيقة<input name="fullName" required minlength="3" maxlength="140"></label>
+<label hidden>الاسم بالإنجليزية كما في الوثيقة<input name="latinName" dir="ltr" required minlength="3" maxlength="140"><small>هذه كتابة مقترحة. راجعها وعدّلها لتطابق جواز السفر قبل المتابعة.</small></label>
 <fieldset class="dob"><legend>تاريخ الميلاد</legend><div>
 <span>اليوم<input dir="ltr" aria-label="اليوم" name="day" inputmode="numeric" autocomplete="bday-day" maxlength="2" placeholder="15" required></span><span>الشهر<input dir="ltr" aria-label="الشهر" name="month" inputmode="numeric" autocomplete="bday-month" maxlength="2" placeholder="05" required></span><span>السنة<input dir="ltr" aria-label="السنة" name="year" inputmode="numeric" autocomplete="bday-year" maxlength="4" placeholder="1990" required></span>
 </div></fieldset><label style="display:none">تاريخ الميلاد<input name="birth" type="hidden"></label>
@@ -415,6 +416,12 @@ for(const el of [$('#skipOrder'),$('#openOrder')])el.onclick=()=>{
  $('#orderNote').textContent=shop?'قائمة المنتجات ورموزها وأسعارها غير متاحة قبل وصول جلسة DXN إلى صفحة الشراء. يمكنك اختبار التعبئة فقط.':'اختُير المسار دون شراء. يتوقف الاختبار قبل إصدار العضوية.'
  btn.hidden=true
 }
+let nameSource=''
+const arabicName=s=>/\p{Script=Arabic}/u.test(s)
+function suggestName(s){
+ const names={وائل:'Wael',حاتم:'Hatem',سعيد:'Saeed',محمد:'Mohammed',احمد:'Ahmed',خالد:'Khalid',حسن:'Hassan',حسين:'Hussein',علي:'Ali',اسماعيل:'Ismail',عفراء:'Afraa',محفوظ:'Mahfoud',عبد:'Abdul',الله:'Allah',عبدالله:'Abdullah',فاطمة:'Fatima',عمر:'Omar',ابراهيم:'Ibrahim',يوسف:'Yousef',ريم:'Reem',نور:'Noor',مريم:'Maryam',سارة:'Sara',سعيده:'Saeeda',مصطفى:'Mustafa',محمود:'Mahmoud',سعد:'Saad',صالح:'Saleh',عباس:'Abbas',حيدر:'Haider',زيد:'Zaid',زينب:'Zainab',مصعب:'Musab',سالم:'Salem'}
+ return s.replace(/[ًٌٍَُِّْـ]/g,'').replace(/[ء-ي]+/g,w=>names[w.replace(/[أإآ]/g,'ا')]||[...w].map(c=>c==='ء'?"'":sounds[alphabet.indexOf(c)]||c).join('').toLowerCase().replace(/^./,c=>c.toUpperCase()))
+}
 function show(){
  orderPanel.hidden=true;btn.hidden=false
 
@@ -450,6 +457,8 @@ function show(){
 }
 function reset(){
  serial++;busy=false;btn.disabled=back.disabled=agree.disabled=false;returnReview=false
+ if(steps.includes('latinName'))steps.splice(steps.indexOf('latinName'),1)
+ nameSource=''
  f.reset();required.clear();for(const el of f.elements)el.setCustomValidity('')
  a.birth.value='';country();locate();i=0;summary.replaceChildren();show()
 }
@@ -464,6 +473,7 @@ function validate(k){
  if(!v&&(el.required||required.has(k)))error='أدخل '+nameOf(k)
  else if(['market','residence'].includes(k)&&!nations.has(norm(v)))error='اختر الدولة من القائمة'
  else if(k==='sponsorNo'&&!/^\d{9}$/.test(v))error='أدخل رقم الراعي المكوّن من 9 أرقام'
+ else if((k==='latinName'||k==='fullName'&&!arabicName(v))&&(!/[a-z]/i.test(v)||!/^[\p{Script=Latin}\p{M} .’'-]+$/u.test(v)))error='راجع كتابة الاسم بالأحرف الإنجليزية كما في الوثيقة'
  else if(k==='phone'&&!/^\+?[1-9]\d{6,14}$/.test(v.replace(/[\s()-]/g,'')))error='راجع الرقم مع مفتاح الدولة'
  else if(k==='en'&&(!/[a-z]/i.test(v)||/[\u0600-\u06ff]/.test(v)))error='راجع العنوان الإنجليزي'
  else if(!el.checkValidity()||v.length<el.minLength)error='راجع '+nameOf(k)
@@ -474,13 +484,14 @@ async function preview(){
  if(!agree.checked){out.textContent='اقرأ التعليمات وأكّد رغبتك في الاختبار.';agree.focus();return}
  const token=++serial
  busy=true;back.disabled=btn.disabled=agree.disabled=true;btn.textContent='جارٍ التحقق…'
- const draft={market:new Intl.DisplayNames(['en'],{type:'region'}).of(nations.get(norm(a.market.value))).toUpperCase(),fullName:a.fullName.value,birth:a.birth.value,gender:a.gender.value,nationality:a.nationality.value,lang:a.lang.value,en:a.en.value,city:convert(a.city.value),region:sy?a.province.value.split(' – ')[0]:convert(a.region.value),zip:a.zip.value,area:convert(a.area.value)}
+ const draft={market:new Intl.DisplayNames(['en'],{type:'region'}).of(nations.get(norm(a.market.value))).toUpperCase(),fullName:steps.includes('latinName')?a.latinName.value:a.fullName.value,birth:a.birth.value,gender:a.gender.value,nationality:a.nationality.value,lang:a.lang.value,en:a.en.value,city:convert(a.city.value),region:sy?a.province.value.split(' – ')[0]:convert(a.region.value),zip:a.zip.value,area:convert(a.area.value)}
  try{
  const response=await fetch('/api/dxn-preview',{method:'POST',headers:{'Content-Type':'application/json','X-Draft-Test':'1'},body:JSON.stringify({read:true,sponsor:a.sponsorNo.value,draft})})
  const result=await response.json().catch(()=>({stage:'http_'+response.status}))
  if(token!==serial)return
  if(result.stage==='purchase_choice'&&result.afterReview===true){chooseOrder();return}
  if(result.stage==='needs_fields'){
+ if(steps.includes('latinName'))result.keys=result.keys.map(k=>k==='fullName'?'latinName':k)
  const next=result.keys.find(k=>steps.includes(k)&&!field(k).value.trim())||result.keys.find(k=>steps.includes(k))
  if(next){required.add(next);i=steps.indexOf(next);returnReview=true;agree.checked=false;show();out.textContent='توقف الاختبار. راجع '+nameOf(next)}
  else out.textContent='توقف الاختبار عند فحص النموذج. '+result.labels.join('، ')+(result.withheld?' تبقى الهوية وبيانات التواصل خارج الاختبار.':'')
@@ -497,6 +508,15 @@ f.onsubmit=async event=>{
  if(!k&&orderPanel.hidden)return preview()
  if(!k)return
  if(!validate(k))return
+ if(k==='fullName'&&nameSource!==a.fullName.value){
+  nameSource=a.fullName.value;agree.checked=false
+  if(steps.includes('latinName'))steps.splice(i+1,1)
+  if(arabicName(nameSource)){
+   steps.splice(i+1,0,'latinName');a.latinName.value=suggestName(nameSource)
+   i++;show();return
+  }
+ }
+ if(k==='latinName')agree.checked=false
  if(k==='area'&&suggest()&&!out.textContent){out.textContent='راجع ترتيب المحافظة والمنطقة أو اضغط التالي للإبقاء عليهما.';return}
  if(k==='zip'&&!a.zip.value&&a.city.value&&!choices.children.length){
  const expected=seq+1
