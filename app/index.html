@@ -2325,66 +2325,7 @@ function dailyMissionCard(){
  const done=m.kind==='done'&&m.title.includes('أنجزت');
  return `<div class="card daily-mission-card ${done?'mission-done':''}"><div class="mission-head"><div><div class="title">🎯 مهمتك اليوم</div><h2 style="margin:6px 0 4px">${m.icon} ${m.title}</h2><p class="muted" style="margin:0">${m.desc}</p></div><div class="mission-star">${m.reward?`⭐${m.reward}`:'🔥'}</div></div>${m.action?`<button class="primary mission-btn" onclick="${m.action}">${m.label}</button>`:''}</div>`;
 }
-function openDxnDraft(trigger){
- const d=trigger.nextElementSibling, f=d.querySelector('form'), pages=[...f.querySelectorAll('section')], back=d.querySelector('[data-back]'), summary=d.querySelector('[data-summary]'), status=d.querySelector('[role=status]');
- let step=0
- f.elements.birth.max=new Date().toLocaleDateString('sv-SE')
- function show(){
- pages.forEach((page,i)=>{page.hidden=i!==step;for(const el of page.querySelectorAll('input,select'))el.disabled=i!==step})
- back.hidden=!step
- d.querySelector('progress').value=step+1
- d.querySelector('[data-stage]').textContent='الخطوة '+(step+1)+' من 4'
- f.querySelector('[type=submit]').textContent=['التالي','التالي','مراجعة البيانات','نسخ المسودة'][step]
- status.textContent=''
- summary.textContent=step===3?[...f.querySelectorAll('label')].map(l=>l.firstChild.textContent+' • '+l.lastElementChild.value).join('\n'):''
- d.scrollTop=0
- pages[step].querySelector('input')?.focus({preventScroll:true})
- }
- f.oninput=({target:t})=>{
- if(['sponsorNo','phone'].includes(t.name))t.value=t.value.replace(/[٠-٩۰-۹]/g,n=>String(n.charCodeAt(0)%16))
- t.setCustomValidity('')
- }
- back.onclick=()=>{step--;show()}
- d.querySelector('[data-close]').onclick=()=>d.close()
- d.onclose=()=>{f.reset();for(const el of f.elements)el.setCustomValidity('');summary.textContent='';status.textContent=''}
- f.onsubmit=async e=>{
- e.preventDefault()
- if(step===3){
- try{await navigator.clipboard.writeText(summary.textContent);status.textContent='نُسخت المسودة. شاركها فقط مع الشخص المخوّل.'}
- catch{status.textContent='تعذر النسخ التلقائي. حدّد النص وانسخه يدوياً.'}
- return
- }
- for(const el of pages[step].querySelectorAll('input')){
- el.value=el.value.trim()
- if(el.name==='phone'&&!/^\+?[1-9]\d{6,14}$/.test(el.value.replace(/[\s()-]/g,'')))el.setCustomValidity('أدخل الهاتف مع مفتاح الدولة')
- if(!el.value||el.value.length<el.minLength)el.setCustomValidity('أكمل هذا الحقل')
- }
- if(f.reportValidity()){step++;show()}
- }
- d.showModal();show()
-}
-function home(){const notifSummary=notificationSummary();const teams=data.teams||[], members=data.members||[], ch=data.challenges||[];const totalStars=members.reduce((a,x)=>a+Number(x.stars||0),0);const teamStarsById={};members.forEach(m=>{if(m.active===false)return;const key=m.team_id??m.teamId??m.team_name;if(key==null)return;const k=String(key);teamStarsById[k]=(teamStarsById[k]||0)+Number(m.stars||0)});const maxTeamStars=teams.filter(t=>t.active!==false).reduce((mx,t)=>Math.max(mx,Number(teamStarsById[String(t.id)]??teamStarsById[String(t.name)]??0)),0);return `<button id="joinDXN" type="button" onclick="openDxnDraft(this)" aria-haspopup="dialog"><span aria-hidden="true">＋</span> تسجيل عضوية جديدة <small>ابدأ الآن ←</small></button>
-<dialog id="dxnDraft" dir="rtl" aria-labelledby="draftTitle">
-<header><button type="button" aria-label="إغلاق ومسح المسودة" data-close>×</button><b id="draftTitle">تسجيل عضوية جديدة</b></header>
-<p data-stage></p><progress max="4" value="1"></progress>
-<form autocomplete="off">
-<section><h3>بيانات الرعاية</h3>
-<label>دولة التسجيل واستلام العمولات<input name="market" required maxlength="70" placeholder="اكتب اسم الدولة"></label>
-<label>رقم عضوية الراعي<input name="sponsorNo" dir="ltr" required inputmode="numeric" pattern="[0-9]{9}" title="أدخل 9 أرقام" maxlength="9"></label></section>
-<section hidden><h3>بيانات العضو الجديد</h3>
-<label>الاسم الكامل كما في الوثيقة<input name="fullName" required minlength="3" maxlength="140"></label>
-<label>تاريخ الميلاد<input name="birth" type="date" required></label>
-<label>الجنس<select name="gender" required><option value="">اختر</option><option>ذكر</option><option>أنثى</option></select></label>
-<label>الجنسية<input name="nationality" required maxlength="70"></label></section>
-<section hidden><h3>الإقامة والتواصل</h3>
-<label>دولة الإقامة الفعلية<input name="residence" required maxlength="70"></label>
-<label>المدينة والعنوان<input name="address" required maxlength="220"></label>
-<label>الهاتف مع مفتاح الدولة<input name="phone" type="tel" dir="ltr" required maxlength="24" placeholder="+964…" title="أدخل مفتاح الدولة مع الرقم"></label>
-<label>البريد الإلكتروني للتفعيل<input name="email" type="email" dir="ltr" required maxlength="254"></label></section>
-<section hidden><h3>مراجعة مسودة التسجيل</h3><div data-summary></div><p role="status"></p></section>
-<p>نسخة تجريبية لجمع البيانات فقط. تُمسح المسودة عند الإغلاق ولا تُرسل إلى DXN.</p>
-<footer><button type="button" data-back>السابق</button><button type="submit">التالي</button></footer>
-</form></dialog><div class="stats"><div class="stat"><div class="emoji">👥</div><div class="k">الأعضاء</div><b>${role==='leader'?members.length:1}</b></div><div class="stat"><div class="emoji">🏆</div><div class="k">الفرق</div><b>${teams.length}</b></div><div class="stat"><div class="emoji">⭐</div><div class="k">${role==='leader'?'أعلى رصيد فريق':'نجومي'}</div><b>${role==='leader'?maxTeamStars:(me?.stars||0)}</b></div><div class="stat"><div class="emoji">🎯</div><div class="k">إجمالي التحديات</div><b>${ch.length}</b></div></div><div class="card online-presence-card" id="dxnOnlinePresencePanel"><div class="online-presence-head"><div><div class="title">🟢 المتواجدون الآن</div><div class="muted">جارٍ تحديث قائمة المتواجدين...</div></div></div></div><div class="card"><div class="title">🔔 آخر التنبيهات ${notifSummary.unread.length?`<span class="notif-count">${notifSummary.unread.length}</span>`:''}</div><div class="muted">${notificationSummary().unread.slice(0,3).map(n=>`• ${esc(n.title)}`).join('<br>')||'لا توجد تنبيهات جديدة حاليًا.'}</div><div class="notif-actions"><button class="primary" onclick="switchTab('notifications')">عرض كل الإشعارات</button></div></div>${role==='member'&&me?dailyMissionCard():''}${role==='member'&&me?memberAchievementCenter():''}${role==='member'&&me?levelCard(me.stars):`<div class="card level-card"><div class="title">🏅 مستويات الفريق</div><p class="muted">تُحسب الرتب تلقائيًا من رصيد النجوم الحالي دون تغيير نظام النجوم.</p><div class="level-grid">${levelDistribution(members)}</div></div>`}${role==='member'&&me?badgesCard():''}${role==='member'&&me?streakCard():''}${role==='member'&&me?monthlyTargetCard():''}<div class="card"><div class="title">🎯 تحديات النمو والتوسع</div>${ch.slice(0,1).map(c=>challengeCard(c)).join('')}</div><div class="card"><div class="title">👥 إنجازات الفرق</div>${teams.map(t=>{const ts=Number(teamStarsById[String(t.id)]||teamStarsById[String(t.name)]||0);return `<div class="teambar"><b>${esc(t.name)}</b><span>⭐ ${ts} · 🎯 ${t.approved_challenges||0} إنجاز</span></div>`}).join('')||'<div class="empty">لا توجد فرق بعد.</div>'}</div>`}
+function home(){const notifSummary=notificationSummary();const teams=data.teams||[], members=data.members||[], ch=data.challenges||[];const totalStars=members.reduce((a,x)=>a+Number(x.stars||0),0);const teamStarsById={};members.forEach(m=>{if(m.active===false)return;const key=m.team_id??m.teamId??m.team_name;if(key==null)return;const k=String(key);teamStarsById[k]=(teamStarsById[k]||0)+Number(m.stars||0)});const maxTeamStars=teams.filter(t=>t.active!==false).reduce((mx,t)=>Math.max(mx,Number(teamStarsById[String(t.id)]??teamStarsById[String(t.name)]??0)),0);return `<button id="joinDXN" type="button" onclick="window.open('/registration-demo.html#start','_blank','noopener')"><span aria-hidden="true">＋</span> تسجيل عضوية جديدة <small>ابدأ الآن ←</small></button><div class="stats"><div class="stat"><div class="emoji">👥</div><div class="k">الأعضاء</div><b>${role==='leader'?members.length:1}</b></div><div class="stat"><div class="emoji">🏆</div><div class="k">الفرق</div><b>${teams.length}</b></div><div class="stat"><div class="emoji">⭐</div><div class="k">${role==='leader'?'أعلى رصيد فريق':'نجومي'}</div><b>${role==='leader'?maxTeamStars:(me?.stars||0)}</b></div><div class="stat"><div class="emoji">🎯</div><div class="k">إجمالي التحديات</div><b>${ch.length}</b></div></div><div class="card online-presence-card" id="dxnOnlinePresencePanel"><div class="online-presence-head"><div><div class="title">🟢 المتواجدون الآن</div><div class="muted">جارٍ تحديث قائمة المتواجدين...</div></div></div></div><div class="card"><div class="title">🔔 آخر التنبيهات ${notifSummary.unread.length?`<span class="notif-count">${notifSummary.unread.length}</span>`:''}</div><div class="muted">${notificationSummary().unread.slice(0,3).map(n=>`• ${esc(n.title)}`).join('<br>')||'لا توجد تنبيهات جديدة حاليًا.'}</div><div class="notif-actions"><button class="primary" onclick="switchTab('notifications')">عرض كل الإشعارات</button></div></div>${role==='member'&&me?dailyMissionCard():''}${role==='member'&&me?memberAchievementCenter():''}${role==='member'&&me?levelCard(me.stars):`<div class="card level-card"><div class="title">🏅 مستويات الفريق</div><p class="muted">تُحسب الرتب تلقائيًا من رصيد النجوم الحالي دون تغيير نظام النجوم.</p><div class="level-grid">${levelDistribution(members)}</div></div>`}${role==='member'&&me?badgesCard():''}${role==='member'&&me?streakCard():''}${role==='member'&&me?monthlyTargetCard():''}<div class="card"><div class="title">🎯 تحديات النمو والتوسع</div>${ch.slice(0,1).map(c=>challengeCard(c)).join('')}</div><div class="card"><div class="title">👥 إنجازات الفرق</div>${teams.map(t=>{const ts=Number(teamStarsById[String(t.id)]||teamStarsById[String(t.name)]||0);return `<div class="teambar"><b>${esc(t.name)}</b><span>⭐ ${ts} · 🎯 ${t.approved_challenges||0} إنجاز</span></div>`}).join('')||'<div class="empty">لا توجد فرق بعد.</div>'}</div>`}
 function challengeCard(c){const mine=(data.my_submissions||[]).filter(x=>String(x.challenge_id||x.challengeId)===String(c.id));const pending=mine.some(x=>x.status==='pending');return `<div class="challenge"><h3>${esc(c.title)} <span class="stars">⭐${c.stars}</span></h3><div class="muted">${esc(c.type)} · ${esc(c.repeat_rule)}</div><p>${esc(c.description)}</p>${role==='member'?`<button class="primary" ${pending?'disabled':''} onclick="openChallengeSubmission('${c.id}')">${pending?'⏳ بانتظار اعتماد القائد':'✅ إنجاز التحدي وإرسال الإثبات'}</button>`:''}</div>`}
 function openChallengeSubmission(id){const c=(data.challenges||[]).find(x=>String(x.id)===String(id));if(!c)return;const title=(c.title||'')+' '+(c.type||'');const isConsume=/استهلاك|منتج/i.test(title);const isContact=/تواصل|استقطاب/i.test(title);const today=new Date().toISOString().slice(0,10);const body=isConsume?`<label>📦 اسم المنتج</label><input id="ev_product" placeholder="مثال: قهوة لينجزي"><label>📅 تاريخ الاستهلاك</label><input id="ev_date" type="date" value="${today}"><label>📝 ملاحظة</label><textarea id="ev_note" placeholder="ملاحظة مختصرة (اختياري)"></textarea><label>📷 صورة الإثبات <span class="muted">(حتى 5 MB)</span></label><input id="ev_file" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewEvidence()"><div id="ev_preview"></div>`:isContact?`<label>👤 اسم الشخص المحتمل</label><input id="ev_person" placeholder="اسم الشخص"><label>🌍 البلد</label><input id="ev_country" placeholder="مثال: العراق"><label>📱 طريقة التواصل</label><select id="ev_method"><option>واتساب</option><option>اتصال هاتفي</option><option>لقاء مباشر</option><option>فيسبوك</option><option>أخرى</option></select><label>📅 تاريخ التواصل</label><input id="ev_date" type="date" value="${today}"><label>📝 ماذا حدث في التواصل؟</label><textarea id="ev_note" placeholder="اكتب نتيجة التواصل باختصار"></textarea><label>📷 صورة الإثبات <span class="muted">(حتى 5 MB)</span></label><input id="ev_file" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewEvidence()"><div id="ev_preview"></div>`:`<label>📝 وصف الإنجاز</label><textarea id="ev_note" placeholder="اكتب وصفاً مختصراً لما أنجزته..."></textarea><label>📷 صورة الإثبات <span class="muted">(حتى 5 MB، إن وجدت)</span></label><input id="ev_file" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewEvidence()"><div id="ev_preview"></div>`;const modal=document.createElement('div');modal.id='evidenceModal';modal.innerHTML=`<div class="evidence-backdrop" onclick="closeEvidenceModal()"></div><div class="evidence-modal card"><div class="row"><div><h2 style="margin:0">🎯 ${esc(c.title)}</h2><div class="muted">⭐${c.stars} · أرسل التفاصيل والإثبات للقائد للمراجعة</div></div><button onclick="closeEvidenceModal()">✖️</button></div>${body}<div class="actions"><button class="primary" onclick="sendChallengeEvidence('${c.id}')">📤 إرسال الإنجاز</button><button onclick="closeEvidenceModal()">إلغاء</button></div></div>`;document.body.appendChild(modal)}
 function closeEvidenceModal(){const m=$('evidenceModal');if(m)m.remove()}
