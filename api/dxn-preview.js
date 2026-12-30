@@ -5,6 +5,8 @@ module.exports=async(req,res)=>{
  if(process.env.VERCEL_ENV!=='preview')return res.status(404).end()
  if(req.method==='GET')return res.json({stage:'ready'})
  if(req.method!=='POST'||req.headers.origin!=='https://'+req.headers.host||req.headers['x-draft-test']!=='1'||req.body?.read!==true||!/^\d{9}$/.test(String(req.body?.sponsor||'')))return res.status(403).end()
+ const x=req.body.draft,fields=['market','fullName','birth','gender','nationality','lang','en','city','region','zip']
+ if(x!==undefined&&(!x||Object.keys(x).length!==fields.length||fields.some(k=>typeof x[k]!=='string'||(k!=='zip'&&!x[k].trim())||x[k].length>(k==='en'?400:k==='zip'?16:140)||/[\x00-\x1F]/.test(x[k]))||!/^\d{4}-\d{2}-\d{2}$/.test(x.birth)||!(Date.parse(x.birth)<Date.now())||new Date(x.birth).toISOString().slice(0,10)!==x.birth||!['ذكر','أنثى'].includes(x.gender)||!['English','العربية'].includes(x.lang)))return res.status(400).json({stage:'invalid_draft'})
  if(busy||Date.now()<next)return res.status(429).json({stage:'busy'})
  busy=true;next=Date.now()+45000
  let browser,stage='runtime',timer
@@ -23,7 +25,7 @@ module.exports=async(req,res)=>{
   await page.getByRole('button',{name:'I have read and understand, Continue',exact:true}).click()
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
-  const draft={market:'IRAQ',sponsorNo:String(req.body.sponsor),fullName:'Test Applicant',birth:'1990-05-15',gender:'ذكر',nationality:'IRAQI',lang:'English',en:'Al Hussein District, Street 15, House 24, Al Zubair, Basra',city:'Basra',region:'Basra',zip:'61006'}
+  const draft=x?{...x,sponsorNo:String(req.body.sponsor)}:{market:'IRAQ',sponsorNo:String(req.body.sponsor),fullName:'Test Applicant',birth:'1990-05-15',gender:'ذكر',nationality:'IRAQI',lang:'English',en:'Al Hussein District, Street 15, House 24, Al Zubair, Basra',city:'Basra',region:'Basra',zip:'61006'}
   const ticket=require('../registration-agent/ticket.cjs').begin(draft)
   const result=await worker.prepare(page,draft)
   if(result.stage!=='stopped_before_continue')return res.json({stage:result.stage})
