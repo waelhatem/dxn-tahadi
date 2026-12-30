@@ -32,7 +32,7 @@ module.exports=async(req,res)=>{
   if(!matched)result.needsReview.push('password')
   stage='capture'
   const shot=await page.screenshot({type:'jpeg',quality:72,fullPage:true,mask:[page.locator('input[type=password],input[name="sponsorCode"],input[name="sponsorName"]')]})
-  return res.json({stage:result.stage,state:result.stateMode,missing:result.needsReview,image:shot.toString('base64')})
+  return res.json({stage:result.stage,activationStatus:require('../registration-agent/ticket.cjs').activationStatus(null),state:result.stateMode,missing:result.needsReview,image:shot.toString('base64')})
  }catch(e){return res.status(502).json({stage})}
  finally{clearTimeout(timer);if(browser)await browser.close().catch(()=>{});busy=false}
 }
