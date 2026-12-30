@@ -174,4 +174,17 @@ async function requiredFields(page,draft){
  guard(page)
  return rows
 }
-module.exports={openRegistration,readDraft,prepare,requiredFields}
+// Invoke only after the review step. Step numbers alone do not distinguish
+// the ordinary "Completed" indicator from an optional shopping screen.
+async function afterReview(page,receipt){
+ const url=new URL(page.url())
+ if(url.origin!=='https://eworld.dxn2u.com')throw Error('Unexpected origin')
+ if(receipt?.stage==='completed'&&/^[0-9]{9}$/.test(receipt.code))return {stage:'completed'}
+ const controls=page.locator('button:visible,a:visible,[role="button"]:visible')
+ const labels=await controls.evaluateAll(nodes=>nodes.filter(n=>!n.disabled&&n.getAttribute('aria-disabled')!=='true'&&!n.closest('nav,header,footer')).map(n=>(n.innerText||n.getAttribute('aria-label')||'').trim()))
+ const skip=labels.filter(t=>/without (?:any )?(?:purchas(?:e|ing)|buying|shopping)|skip (?:the )?(?:purchase|shopping)|(?:بدون|دون) (?:ال)?شراء|تخطي الشراء/i.test(t))
+ const buy=labels.some(t=>/shop now|start shopping|buy now|purchase products|add to cart|select products|شراء المنتجات|تسوق الآن|أضف إلى السلة/i.test(t))
+ if(skip.length===1&&buy)return {stage:'purchase_choice',afterReview:true}
+ return {stage:'unconfirmed_after_review'}
+}
+module.exports={openRegistration,readDraft,prepare,requiredFields,afterReview}
