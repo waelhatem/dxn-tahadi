@@ -39,7 +39,7 @@ function activationStatus(entry, result){
  if(!result)return entry.activationStatus||'pending'
  if(result.ticketId!==entry.id||result.code!==entry.code)return 'unknown'
  if(result.confirmation==='explicit_active')return 'active'
- if(result.confirmation==='explicit_inactive')return 'pending'
+ if(result.confirmation==='explicit_inactive'||result.step==='first_login_activation_form')return 'inactive'
  return 'unknown'
 }
 module.exports={begin,activationStatus}
