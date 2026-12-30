@@ -17,4 +17,20 @@ async function completeRegistration(ticket,receipt,db){
  if(typeof added!=='boolean')throw Error('Unconfirmed write')
  return {id:e.id,code:e.code,added}
 }
-module.exports={completeRegistration}
+// Internal completion handler, deliberately not exposed as an HTTP endpoint.
+async function persistCompleted(ticket,receipt){
+ if(process.env.DXN_AGENT_INBOX!=='enabled')throw Error('Inbox disabled')
+ const secret=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY
+ if(!secret)throw Error('Missing server configuration')
+ return completeRegistration(ticket,receipt,async(method,path,payload)=>{
+  const headers={apikey:secret,'Content-Type':'application/json'}
+  if(secret.startsWith('eyJ'))headers.Authorization='Bearer '+secret
+  const response=await fetch('https://ryqpstkzppaifpvhezzn.supabase.co'+path,{
+   method,headers,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000),
+   body:payload?JSON.stringify(payload):undefined
+  })
+  if(!response.ok)throw Error('Inbox storage unavailable')
+  return response.json()
+ })
+}
+module.exports={completeRegistration,persistCompleted}
