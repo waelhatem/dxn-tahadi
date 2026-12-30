@@ -234,7 +234,9 @@ test('membership vault: complete member clipboard text, optional encrypted email
   assert.doesNotMatch(changed,/كلمة المرور: غير مدخلة/);
   assert.match(html,/id="memberEmail" type="email"/);
   assert.match(html,/Object.assign\(e,\{name,code,country,email,sponsor/);
-  assert.match(html,/v\.entries\.push\(\{id:targetId,name,code,country,email,sponsor/);
+  assert.doesNotMatch(html,/id="manualAdd"|إضافة عضو جديد|v\.entries\.push\(\{id:targetId/);
+  assert.ok(html.includes("if(!editingId){event.preventDefault();return;}"));
+  assert.match(html,/Object\.assign\(e,\{name,code,country,email,sponsor/);
   assert.match(html,/e\.email\|\|''/);
   assert.match(html,/action\('نسخ بيانات العضو كاملة'/);
   assert.match(html,/id="copyNewBtn"[^>]*>نسخ بيانات العضو كاملة/);
