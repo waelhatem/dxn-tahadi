@@ -43,16 +43,8 @@ module.exports=async(req,res)=>{
    await retail.waitFor({state:'hidden',timeout:4000})
   }
   stage='intro_click'
-  await enter.click({trial:probe&&req.query.field!=="sponsor",timeout:14000})
-  if(probe&&req.query.field==='sponsor'){
- stage='country'
- await page.getByText('-- Select Country --',{exact:true}).click()
- await page.getByRole('option',{name:'IRAQ',exact:true}).click()
- stage='sponsor'
- await page.locator('input[name="sponsorCode"]:visible').waitFor()
- return res.json(await page.evaluate(()=>Array.from(document.querySelectorAll('input:not([type=hidden]),select,textarea,[role=combobox],[role=checkbox]')).filter(c=>/sponsor/i.test([c.name,c.closest('[data-slot=form-item],.form-group,[data-field]')?.querySelector('label')?.textContent,c.labels?.[0]?.textContent,document.getElementById((c.getAttribute('aria-labelledby')||'').split(' ')[0])?.textContent,c.getAttribute('aria-label'),c.placeholder].join(' '))).map(c=>[c.tagName,c.type,c.name,c.id,c.getAttribute('role'),c.required,c.readOnly,c.getAttribute('aria-invalid'),c.getAttribute('aria-required'),c.getBoundingClientRect().width,c.parentElement.innerText.slice(0,95),c.labels?.[0]?.htmlFor]).slice(0,8)))
- }
- if(probe)return res.json({stage:'intro_clickable',dismissed})
+  await enter.click({trial:probe,timeout:14000})
+  if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
   const draft=x?{...x,sponsorNo:String(req.body.sponsor)}:{market:'IRAQ',sponsorNo:String(req.body.sponsor),fullName:'Test Applicant',birth:'1990-05-15',gender:'ذكر',nationality:'IRAQI',lang:'English',en:'Al Hussein District, Street 15, House 24, Al Zubair, Basra',city:'Basra',region:'Basra',zip:'61006'}
