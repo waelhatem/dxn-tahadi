@@ -168,13 +168,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 <label>الرمز البريدي<input name="zip" autocomplete="off" aria-describedby="zipAlert" dir="ltr" maxlength="16" placeholder="اتركه فارغاً للبحث التلقائي"></label><p id="zipAlert" aria-live="polite" style="color:#075a4b" hidden></p>
 <div id="postal"><div id="choices"></div><p id="postHint"></p>
-<small>عند ترك الرمز فارغاً، تُستخدم أسماء المناطق فقط للبحث عبر Photon عند المراجعة. © <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">OpenStreetMap</a></small></div><label>الهاتف مع مفتاح الدولة<input name="phone" type="tel" dir="ltr" required maxlength="24" placeholder="+964…" title="أدخل مفتاح الدولة مع الرقم"></label>
+<small>عند ترك الرمز فارغاً، تُستخدم أسماء المناطق فقط للبحث عبر Photon عند المراجعة. © <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">OpenStreetMap</a></small></div><label>الهاتف مع مفتاح بلد الإقامة<input name="phone" type="tel" dir="ltr" required maxlength="24" placeholder="+…" title="أدخل الرقم مع مفتاح بلد الإقامة"><small id="dialHelp"></small></label>
 <label>البريد الإلكتروني للتفعيل<input name="email" type="email" dir="ltr" required maxlength="254"></label><label>اللغة المفضلة<select required name="lang"><option>English</option><option>العربية</option></select></label>
 </div>
 <section id="confirm" hidden><h3>مراجعة البيانات</h3><div id="review"></div>
 <p><a href="https://eworld.dxn2u.com/auth/register/distributor/" target="_blank" rel="noopener noreferrer">تعليمات التسجيل في DXN</a></p>
-<label><input id="agree" type="checkbox"> قرأت التعليمات وفهمتها وأرغب في اختبار تعبئة النموذج.</label>
-<small>يبقى رقم الهوية والهاتف والبريد على جهازك. يتوقف الاختبار قبل إنشاء العضوية.</small>
+<label><input id="agree" type="checkbox"> قرأت التعليمات وأوافق على إرسال بيانات الاختبار إلى خادم المجتمع ثم إلى DXN للوصول إلى صفحة المراجعة.</label>
+<small>يشمل الإرسال الهوية والهاتف والبريد الإلكتروني. استخدم بيانات تجريبية فقط. يتوقف الوكيل عند المراجعة دون قبول الاتفاقية أو إتمام التسجيل أو الحفظ في الخزنة.</small>
 </section>
 <section id="purchaseChoice" hidden>
 <h3>كيف تريد إكمال العضوية؟</h3>
@@ -224,6 +224,8 @@ for(const locale of ['ar','en']){
  if(locale==='ar')countryList.add?countryList.add(new Option(name,name)):countryList.append(new Option(name,name))
  }}
 for(const [code,aliases] of Object.entries({IQ:['عراق'],SY:['سورية','سوريا','الجمهورية العربية السورية','Syrian Arab Republic'],PS:['فلسطين','الأراضي الفلسطينية المحتلة','Palestine'],AE:['الإمارات','UAE','الامارات العربية المتحدة'],SA:['المملكة العربية السعودية'],GB:['UK','بريطانيا'],US:['USA','أمريكا','الولايات المتحدة الأمريكية'],TR:['Turkey','تركيا'],EG:['جمهورية مصر العربية']}))for(const x of aliases)nations.set(norm(x),code)
+// ITU country calling metadata via libphonenumber-js
+const calling={"AC":"247","AD":"376","AE":"971","AF":"93","AG":"1","AI":"1","AL":"355","AM":"374","AO":"244","AR":"54","AS":"1","AT":"43","AU":"61","AW":"297","AX":"358","AZ":"994","BA":"387","BB":"1","BD":"880","BE":"32","BF":"226","BG":"359","BH":"973","BI":"257","BJ":"229","BL":"590","BM":"1","BN":"673","BO":"591","BQ":"599","BR":"55","BS":"1","BT":"975","BW":"267","BY":"375","BZ":"501","CA":"1","CC":"61","CD":"243","CF":"236","CG":"242","CH":"41","CI":"225","CK":"682","CL":"56","CM":"237","CN":"86","CO":"57","CR":"506","CU":"53","CV":"238","CW":"599","CX":"61","CY":"357","CZ":"420","DE":"49","DJ":"253","DK":"45","DM":"1","DO":"1","DZ":"213","EC":"593","EE":"372","EG":"20","EH":"212","ER":"291","ES":"34","ET":"251","FI":"358","FJ":"679","FK":"500","FM":"691","FO":"298","FR":"33","GA":"241","GB":"44","GD":"1","GE":"995","GF":"594","GG":"44","GH":"233","GI":"350","GL":"299","GM":"220","GN":"224","GP":"590","GQ":"240","GR":"30","GT":"502","GU":"1","GW":"245","GY":"592","HK":"852","HN":"504","HR":"385","HT":"509","HU":"36","ID":"62","IE":"353","IL":"972","IM":"44","IN":"91","IO":"246","IQ":"964","IR":"98","IS":"354","IT":"39","JE":"44","JM":"1","JO":"962","JP":"81","KE":"254","KG":"996","KH":"855","KI":"686","KM":"269","KN":"1","KP":"850","KR":"82","KW":"965","KY":"1","KZ":"7","LA":"856","LB":"961","LC":"1","LI":"423","LK":"94","LR":"231","LS":"266","LT":"370","LU":"352","LV":"371","LY":"218","MA":"212","MC":"377","MD":"373","ME":"382","MF":"590","MG":"261","MH":"692","MK":"389","ML":"223","MM":"95","MN":"976","MO":"853","MP":"1","MQ":"596","MR":"222","MS":"1","MT":"356","MU":"230","MV":"960","MW":"265","MX":"52","MY":"60","MZ":"258","NA":"264","NC":"687","NE":"227","NF":"672","NG":"234","NI":"505","NL":"31","NO":"47","NP":"977","NR":"674","NU":"683","NZ":"64","OM":"968","PA":"507","PE":"51","PF":"689","PG":"675","PH":"63","PK":"92","PL":"48","PM":"508","PR":"1","PS":"970","PT":"351","PW":"680","PY":"595","QA":"974","RE":"262","RO":"40","RS":"381","RU":"7","RW":"250","SA":"966","SB":"677","SC":"248","SD":"249","SE":"46","SG":"65","SH":"290","SI":"386","SJ":"47","SK":"421","SL":"232","SM":"378","SN":"221","SO":"252","SR":"597","SS":"211","ST":"239","SV":"503","SX":"1","SY":"963","SZ":"268","TA":"290","TC":"1","TD":"235","TG":"228","TH":"66","TJ":"992","TK":"690","TL":"670","TM":"993","TN":"216","TO":"676","TR":"90","TT":"1","TV":"688","TW":"886","TZ":"255","UA":"380","UG":"256","US":"1","UY":"598","UZ":"998","VA":"39","VC":"1","VE":"58","VG":"1","VI":"1","VN":"84","VU":"678","WF":"681","WS":"685","XK":"383","YE":"967","YT":"262","ZA":"27","ZM":"260","ZW":"263"}
 const nation=()=>nations.get(norm(a.residence.value))
 let pending,seq=0
 const hint=$('#postHint'),lookup=btn,choices=$('#choices')
@@ -436,10 +438,16 @@ function show(){
  $('#phasePic').src=document.querySelectorAll('.scene img')[Math.floor(i/6)%3].src
  $('progress').max=steps.length+1;$('progress').value=i+1
  $('[data-stage]').textContent='الخطوة '+(i+1)+' من '+(steps.length+1)
- btn.textContent=!k?'اختبار التعبئة على DXN':returnReview||i===steps.length-1?'مراجعة البيانات':'التالي'
+ btn.textContent=!k?'الوصول إلى مراجعة DXN':returnReview||i===steps.length-1?'مراجعة البيانات':'التالي'
  if(k){
+ agree.checked=false
  const panel=block(k);panel.hidden=false
  for(const t of panel.querySelectorAll('input,select'))t.disabled=false
+ if(k==='phone'){
+  const dial=calling[nation()]
+  if(dial&&!a.phone.value)a.phone.value='+'+dial
+  $('#dialHelp').textContent=dial?'مفتاح '+a.residence.value+' هو ‎+'+dial+'‎. أكمل الرقم بصيغته الدولية.':'تعذر تحديد مفتاح بلد الإقامة.'
+ }
  if(k==='zip')checkZip()
  if(k==='area')suggest()
  if(required.has(k))out.textContent='طلب موقع DXN استكمال هذا الحقل.'
@@ -474,6 +482,7 @@ function validate(k){
  else if(['market','residence'].includes(k)&&!nations.has(norm(v)))error='اختر الدولة من القائمة'
  else if(k==='sponsorNo'&&!/^\d{9}$/.test(v))error='أدخل رقم الراعي المكوّن من 9 أرقام'
  else if((k==='latinName'||k==='fullName'&&!arabicName(v))&&(!/[a-z]/i.test(v)||!/^[\p{Script=Latin}\p{M} .’'-]+$/u.test(v)))error='راجع كتابة الاسم بالأحرف الإنجليزية كما في الوثيقة'
+ else if(k==='phone'&&(!calling[nation()]||!v.replace(/[\s()-]/g,'').replace(/^\+/,'').startsWith(calling[nation()])))error='راجع مفتاح بلد الإقامة '+(calling[nation()]?'‎+'+calling[nation()]+'‎':'')
  else if(k==='phone'&&!/^\+?[1-9]\d{6,14}$/.test(v.replace(/[\s()-]/g,'')))error='راجع الرقم مع مفتاح الدولة'
  else if(k==='en'&&(!/[a-z]/i.test(v)||/[\u0600-\u06ff]/.test(v)))error='راجع العنوان الإنجليزي'
  else if(!el.checkValidity()||v.length<el.minLength)error='راجع '+nameOf(k)
@@ -486,10 +495,12 @@ async function preview(){
  busy=true;back.disabled=btn.disabled=agree.disabled=true;btn.textContent='جارٍ التحقق…'
  const draft={market:new Intl.DisplayNames(['en'],{type:'region'}).of(nations.get(norm(a.market.value))).toUpperCase(),fullName:steps.includes('latinName')?a.latinName.value:a.fullName.value,birth:a.birth.value,gender:a.gender.value,nationality:a.nationality.value,lang:a.lang.value,en:a.en.value,city:convert(a.city.value),region:sy?a.province.value.split(' – ')[0]:convert(a.region.value),zip:a.zip.value,area:convert(a.area.value)}
  try{
- const response=await fetch('/api/dxn-preview',{method:'POST',headers:{'Content-Type':'application/json','X-Draft-Test':'1'},body:JSON.stringify({read:true,sponsor:a.sponsorNo.value,draft})})
+ const response=await fetch('/api/dxn-preview',{method:'POST',headers:{'Content-Type':'application/json','X-Draft-Test':'1'},body:JSON.stringify({read:true,review:true,contact:{residence:nation(),ic:a.ic.value,email:a.email.value,phone:a.phone.value.replace(/[\s()-]/g,'')},sponsor:a.sponsorNo.value,draft})})
  const result=await response.json().catch(()=>({stage:'http_'+response.status}))
  if(token!==serial)return
- if(result.stage==='purchase_choice'&&result.afterReview===true){chooseOrder();return}
+ if(result.stage==='review_reached'){out.textContent='وصل الوكيل إلى صفحة المراجعة في DXN وتوقف قبل الموافقة على الاتفاقية. لم يُنشئ عضوية أو يحفظ في الخزنة.';btn.hidden=true;return}
+ if(result.stage==='review_unknown'||result.stage==='review_click'){out.textContent='لم يتأكد الوكيل من ظهور صفحة المراجعة. توقف دون الضغط مرة أخرى.';return}
+ if(result.stage==='profile_unknown'){out.textContent='تعذر التحقق من نموذج الملف الشخصي أو مفتاح الهاتف. توقف الوكيل قبل المتابعة.';return}
  if(result.stage==='needs_fields'){
  if(steps.includes('latinName'))result.keys=result.keys.map(k=>k==='fullName'?'latinName':k)
  const next=result.keys.find(k=>steps.includes(k)&&!field(k).value.trim())||result.keys.find(k=>steps.includes(k))
@@ -499,7 +510,7 @@ async function preview(){
  proof.src='data:image/jpeg;base64,'+result.image;proof.hidden=false;out.textContent='تطابق رقم الراعي مع الاسم الذي أعاده DXN. انتهى اختبار التعبئة دون إنشاء عضوية أو حفظ في الخزنة.'+(result.withheld?' لم تُرسل الهوية أو بيانات التواصل.':'')
  }else out.textContent=({busy:'انتظر دقيقة ثم أعد المحاولة.',sponsor_unconfirmed:'لم يُرجع DXN اسم الراعي. راجع رقم العضوية.',country_unconfirmed:'لم نجد دولة التسجيل في قائمة DXN.',fresh_form_required:'لم يجهز حقل اسم الراعي في DXN.',code_unconfirmed:'تعذرت تعبئة رقم الراعي.',sponsor_changed:'تغيّرت بيانات الراعي أثناء الاختبار.',invalid_draft:'راجع تنسيق البيانات قبل المتابعة.',http_403:'تعذر التحقق من جلسة الاختبار. أعد فتح النسخة التجريبية.'})[result.stage]||'توقف الاختبار عند '+({runtime:'تحميل المتصفح',launch:'تشغيل المتصفح',open:'فتح موقع DXN',retail_prompt:'إغلاق نافذة متجر التجزئة',store_prompt:'إغلاق اقتراح تبديل الدولة',intro_click:'متابعة تعليمات التسجيل',wait_intro:'تحميل تعليمات التسجيل',intro:'فتح تعليمات التسجيل',profile:'تحميل نموذج التسجيل',country:'اختيار الدولة',sponsor:'التحقق من الراعي',applicant:'تعبئة بيانات العضو',gender:'اختيار الجنس',nationality:'اختيار الجنسية',birth:'إدخال تاريخ الميلاد',state:'اختيار المحافظة',language:'اختيار اللغة',password:'تعبئة كلمة المرور',requirements:'فحص الحقول المطلوبة',capture:'التقاط صورة النتيجة'}[result.stage]||'الاتصال بالخادم')+(result.reason==='timeout'?' بسبب انتهاء مهلة الانتظار':'')+' ('+result.stage+'). لم تُنشأ عضوية.'
  }catch{if(token===serial)out.textContent='تعذّر الاتصال بخدمة الاختبار.'}
- finally{if(token===serial){busy=false;btn.disabled=back.disabled=agree.disabled=false;if(!steps[i])btn.textContent=orderPanel.hidden?'اختبار التعبئة على DXN':'اختبار التعبئة فقط';out.scrollIntoView({block:'center'})}}
+ finally{if(token===serial){busy=false;btn.disabled=back.disabled=agree.disabled=false;if(!steps[i])btn.textContent=orderPanel.hidden?'الوصول إلى مراجعة DXN':'اختبار التعبئة فقط';out.scrollIntoView({block:'center'})}}
 }
 f.onsubmit=async event=>{
  event.preventDefault()
@@ -508,6 +519,7 @@ f.onsubmit=async event=>{
  if(!k&&orderPanel.hidden)return preview()
  if(!k)return
  if(!validate(k))return
+ if(k==='residence'&&a.phone.value&&!a.phone.value.replace(/[\s()-]/g,'').replace(/^\+/,'').startsWith(calling[nation()]))a.phone.value=''
  if(k==='fullName'&&nameSource!==a.fullName.value){
   nameSource=a.fullName.value;agree.checked=false
   if(steps.includes('latinName'))steps.splice(i+1,1)
