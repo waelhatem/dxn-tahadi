@@ -55,3 +55,22 @@ require('node:test')('residence drives dial code and review is read only',async(
  assert.equal(await p.evaluate(()=>window.clicks),1)
  }finally{await b.close()}
 })
+
+require('node:test')('state supports preselected dash, dash list and named options',async()=>{
+ const {selectState}=require('./agent.cjs')
+ const b=await chromium.launch(process.env.TEST_CHROME?{executablePath:process.env.TEST_CHROME}:{})
+ try{
+ const p=await b.newPage()
+ await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<body></body>'}))
+ await p.goto('https://eworld.dxn2u.com/auth/register/distributor/')
+ const render=(current,options)=>p.setContent(`<div data-slot=form-item><label>State / Province *</label><button role=combobox onclick="window.opened=true;document.querySelector('section').hidden=false">${current}</button><section hidden role=listbox>${options.map(n=>'<div role=option onclick="document.querySelector(\'button\').innerText=this.innerText;this.parentElement.hidden=true">'+n+'</div>').join('')}</section></div>`)
+ await render('-',['-'])
+ assert.equal(await selectState(p,'Basra','IRAQ'),'dash_only')
+ assert.equal(await p.evaluate(()=>!!window.opened),false)
+ await render('-- Select State --',['-'])
+ assert.equal(await selectState(p,'Basra','IRAQ'),'dash_only')
+ await render('-- Select State --',['Hama','Damascus'])
+ assert.equal(await selectState(p,'Hama','SYRIA'),'named')
+ assert.equal(await selectState(p,'Basra','SYRIA'),null)
+ }finally{await b.close()}
+})
