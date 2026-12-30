@@ -119,18 +119,9 @@ async function prepare(page,draft,step=()=>{}){
  }
  const state=draft.province||({'البصرة':'Basra','بغداد':'Baghdad'}[draft.region]||draft.region)
  step('state')
- await click(exact('-- Select State --'))
- const stateOptions=page.getByRole('listbox').getByRole('option')
- await stateOptions.first().waitFor({timeout:4500})
- const offered=(await stateOptions.allTextContents()).map(x=>x.trim())
- const dashOnly=offered.length===1&&offered[0]==='-'
- const selected=dashOnly?'-':state
- if(!selected||(!dashOnly&&selected==='-')||!await pick(selected))missing.add('province')
- else {
-  await page.getByRole('listbox').waitFor({state:'hidden',timeout:4000})
-  if(!(await page.getByRole('combobox').allTextContents()).some(t=>match(t,selected)))missing.add('province')
- }
- if(missing.has('province'))await page.keyboard.press('Escape')
+ const mode=await selectState(page,state,draft.market)
+ const dashOnly=mode==='dash_only'
+ if(!mode)missing.add('province')
  step('language')
  const language=draft.lang==='العربية'?'العربية':'English'
  if(language!=='English'&&await combo('English').count()===1){
@@ -140,6 +131,42 @@ async function prepare(page,draft,step=()=>{}){
  guard(page)
  if(!match(await sponsor.inputValue(),name)||await input('sponsorCode').inputValue()!==code)return {stage:'sponsor_changed'}
  return {stage:'stopped_before_continue',sponsorName:name,stateMode:dashOnly?'dash_only':'named',needsReview:[...missing],untouched:['identity','mobile','email','password','confirmPassword','beneficiary','purchase']}
+}
+
+async function selectState(page,state,market){
+ guard(page)
+ const group=page.locator('[data-slot="form-item"]').filter({has:page.locator('label').filter({hasText:/state\s*\/\s*province|^state\b|^province\b/i})})
+ const scoped=group.locator('[role=combobox]:visible')
+ const box=await scoped.count()===1?scoped:page.locator('[role=combobox]:visible').filter({hasText:/select state/i})
+ if(await box.count()!==1)return null
+ const dash=s=>/^[-–—]$/.test(s.trim())
+ const current=(await box.innerText()).trim()
+ if(await box.getAttribute('aria-invalid')==='true'&&await box.isDisabled())return null
+ if(dash(current)&&!await box.evaluate(el=>el.hasAttribute('data-placeholder'))){
+  const names=await group.locator('select option').allTextContents()
+  if(names.some(dash)&&names.every(n=>dash(n)||!n.trim()||/select state/i.test(n))||(!names.length&&match(market,'IRAQ')))return 'dash_only'
+ }
+ if(state&&!dash(state)&&match(current,state))return 'named'
+ if(!await box.isEnabled())return null
+ const list=page.getByRole('listbox')
+ try{
+  await box.click({timeout:3500})
+  const options=list.getByRole('option')
+  await options.first().waitFor({timeout:4000})
+  const names=(await options.allTextContents()).map(s=>s.trim())
+  const only=names.length===1&&dash(names[0])
+  if(!only&&(!state||dash(state)))return null
+  const chosen=only?names[0]:state
+  const hits=names.flatMap((n,i)=>match(n,chosen)?[i]:[])
+  if(hits.length!==1)return null
+  await options.nth(hits[0]).click({timeout:3000})
+  await list.waitFor({state:'hidden',timeout:3000})
+  const finalBox=await scoped.count()===1?scoped:page.locator('[role=combobox]:visible').filter({hasText:chosen})
+  if(await finalBox.count()!==1||!match(await finalBox.innerText(),chosen)||await finalBox.getAttribute('aria-invalid')==='true')return null
+  return only?'dash_only':'named'
+ }finally{
+  if(await list.count())await page.keyboard.press('Escape')
+ }
 }
 
 async function requiredFields(page,draft,verifiedName){
@@ -295,4 +322,4 @@ async function reviewOnly(page,draft,sponsorName,c){
  if(state?.bad&&Object.hasOwn(contactKeys,state.bad))return need(contactKeys[state.bad])
  return {stage:state?.review?'review_reached':'review_unknown'}
 }
-module.exports={phoneIssue,contactFields,reviewOnly,selectNationality,openRegistration,readDraft,prepare,requiredFields,afterReview}
+module.exports={selectState,phoneIssue,contactFields,reviewOnly,selectNationality,openRegistration,readDraft,prepare,requiredFields,afterReview}
