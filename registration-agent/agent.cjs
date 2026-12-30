@@ -67,13 +67,12 @@ async function prepare(page,draft){
  if(!name||await input('sponsorCode').inputValue()!==code)return {stage:'sponsor_unconfirmed'}
  // No applicant fields until the sponsor has been returned.
  for(const [field,value] of Object.entries({'fullName':draft.fullName,'addressFull.address':draft.en,'addressFull.city':draft.city,'addressFull.postCode':draft.zip})){
-  if(['addressFull.postCode','addressFull.city'].includes(field)&&!value)continue
+  if(['addressFull.postCode','addressFull.city','addressFull.address'].includes(field)&&!value)continue
   if(!await fill(field,value))missing.add(field)
  }
  const combo=text=>page.getByRole('combobox').filter({has:exact(text)})
  const gender=draft.gender==='ذكر'?'Male':draft.gender==='أنثى'?'Female':''
- if(!gender)missing.add('gender')
- else if(await combo(gender).count()!==1){
+ if(gender&&await combo(gender).count()!==1){
   await click(combo(gender==='Male'?'Female':'Male'))
   if(!await pick(gender)||await combo(gender).count()!==1)missing.add('gender')
  }
@@ -86,7 +85,7 @@ async function prepare(page,draft){
   if(await candidate.waitFor({state:'visible',timeout:2500}).then(()=>true,()=>false)){await click(candidate)}
   else await page.keyboard.press('Escape')
  }
- if(!nat||await exact(nat).count()!==1)missing.add('nationality')
+ if(nat&&await exact(nat).count()!==1)missing.add('nationality')
  const date=new Date(draft.birth+'T00:00:00Z')
  if(!Number.isFinite(+date)||date.toISOString().slice(0,10)!==draft.birth||date>Date.now())missing.add('birth')
  else {
@@ -126,7 +125,7 @@ async function requiredFields(page,draft){
  guard(page)
  const root=page.locator('input[name="sponsorCode"]:visible')
  if(await root.count()!==1)throw Error('profile unavailable')
- const scan=()=>root.evaluate(el=>{
+ const scan=()=>root.evaluate((el,genderProvided)=>{
   const form=el.form||el.closest('main')||document
   const controls=[...form.querySelectorAll('input:not([type=hidden]),select,textarea,[role=combobox],[role=checkbox]')]
   const result=[]
@@ -141,7 +140,7 @@ async function requiredFields(page,draft){
    const check=c.type==='checkbox'||c.getAttribute('role')==='checkbox'
    const v=String(c.value||c.innerText||'').trim()
    const empty=check?!(c.checked||c.getAttribute('aria-checked')==='true'):c.type==='radio'?!controls.some(t=>t.type==='radio'&&t.name===c.name&&t.checked):!v||c.hasAttribute('data-placeholder')||/^(-+\s*)?(select|choose|اختر)\b/i.test(v)
-   if(!invalid&&!(required&&empty))continue
+   if(!invalid&&!(required&&(empty||(!genderProvided&&/^(male|female)$/i.test(v)))))continue
    const name=((c.name||'')+' '+title).toLowerCase()
    const match=[
     [/postal|post.?code|zip/,'zip','الرمز البريدي'],[/district|area|suburb|locality/,'area','المنطقة'],
@@ -154,7 +153,7 @@ async function requiredFields(page,draft){
    if(result.at(-1).areaInput)result.at(-1).areaName=c.name||''
   }
   return result
- })
+ },!!draft.gender)
  let rows=await scan()
  const areas=rows.filter(r=>r.areaInput)
  if(draft.area&&areas.length===1&&/^[a-zA-Z0-9._-]+$/.test(areas[0].areaName)){
