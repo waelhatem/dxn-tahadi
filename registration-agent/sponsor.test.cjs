@@ -123,3 +123,19 @@ require('node:test')('review compares labeled fields, excludes secrets, never pr
  assert.equal(ticket.record(receipt).id,record.id)
  }finally{await b.close()}
 })
+
+require('node:test')('gender waits for delayed rendering and rechecks without changing the form',async()=>{
+ const {selectGender}=require('./agent.cjs')
+ const b=await chromium.launch(process.env.TEST_CHROME?{executablePath:process.env.TEST_CHROME}:{})
+ try{
+ const p=await b.newPage()
+ await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:`<div data-slot="form-item"><label>Gender *</label><button role=combobox onclick="document.querySelector('section').hidden=false">Male</button><section hidden role=listbox><div role=option>Male</div><div role=option>Female</div></section></div>
+ <script>document.querySelector('section').onclick=e=>{e.currentTarget.hidden=true;setTimeout(()=>document.querySelector('button').innerText=e.target.innerText,180)}</script>`}))
+ await p.goto('https://eworld.dxn2u.com/auth/register/distributor/')
+ assert.equal(await selectGender(p,'أنثى'),true)
+ assert.equal(await selectGender(p,'ذكر',true),false)
+ assert.equal(await selectGender(p,'أنثى',true),true)
+ assert.equal(await selectGender(p,'ذكر'),true)
+ assert.equal(await selectGender(p,''),false)
+ }finally{await b.close()}
+})
