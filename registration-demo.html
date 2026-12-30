@@ -440,7 +440,7 @@ async function preview(){
  const draft={market:new Intl.DisplayNames(['en'],{type:'region'}).of(nations.get(norm(a.market.value))).toUpperCase(),fullName:a.fullName.value,birth:a.birth.value,gender:a.gender.value,nationality:a.nationality.value,lang:a.lang.value,en:a.en.value,city:convert(a.city.value),region:sy?a.province.value.split(' – ')[0]:convert(a.region.value),zip:a.zip.value,area:convert(a.area.value)}
  try{
  const response=await fetch('/api/dxn-preview',{method:'POST',headers:{'Content-Type':'application/json','X-Draft-Test':'1'},body:JSON.stringify({read:true,sponsor:a.sponsorNo.value,draft})})
- const result=await response.json()
+ const result=await response.json().catch(()=>({stage:'http_'+response.status}))
  if(token!==serial)return
  if(result.stage==='needs_fields'){
  const next=result.keys.find(k=>steps.includes(k))
@@ -448,7 +448,7 @@ async function preview(){
  else out.textContent='توقف الاختبار. '+result.labels.join('، ')+(result.withheld?' تبقى الهوية وبيانات التواصل خارج الاختبار.':'')
  }else if(result.stage==='stopped_before_continue'&&result.image){
  proof.src='data:image/jpeg;base64,'+result.image;proof.hidden=false;out.textContent='انتهى اختبار التعبئة دون إنشاء عضوية.'
- }else out.textContent=({busy:'انتظر دقيقة ثم أعد المحاولة.',sponsor_unconfirmed:'تعذّر التحقق من الراعي.'})[result.stage]||'توقف الاختبار قبل إرسال النموذج.'
+ }else out.textContent=({busy:'انتظر دقيقة ثم أعد المحاولة.',sponsor_unconfirmed:'لم يُرجع DXN اسم الراعي. راجع رقم العضوية.',country_unconfirmed:'لم نجد دولة التسجيل في قائمة DXN.',fresh_form_required:'لم يجهز حقل اسم الراعي في DXN.',code_unconfirmed:'تعذرت تعبئة رقم الراعي.',sponsor_changed:'تغيّرت بيانات الراعي أثناء الاختبار.',invalid_draft:'راجع تنسيق البيانات قبل المتابعة.',http_403:'تعذر التحقق من جلسة الاختبار. أعد فتح النسخة التجريبية.'})[result.stage]||'توقف الاختبار عند '+({runtime:'تحميل المتصفح',launch:'تشغيل المتصفح',open:'فتح موقع DXN',intro:'فتح تعليمات التسجيل',profile:'تحميل نموذج التسجيل',country:'اختيار الدولة',sponsor:'التحقق من الراعي',applicant:'تعبئة بيانات العضو',gender:'اختيار الجنس',nationality:'اختيار الجنسية',birth:'إدخال تاريخ الميلاد',state:'اختيار المحافظة',language:'اختيار اللغة',password:'تعبئة كلمة المرور',requirements:'فحص الحقول المطلوبة',capture:'التقاط صورة النتيجة'}[result.stage]||'الاتصال بالخادم')+(result.reason==='timeout'?' بسبب انتهاء مهلة الانتظار':'')+' ('+result.stage+'). لم تُنشأ عضوية.'
  }catch{if(token===serial)out.textContent='تعذّر الاتصال بخدمة الاختبار.'}
  finally{if(token===serial){busy=false;btn.disabled=back.disabled=agree.disabled=false;if(!steps[i])btn.textContent='اختبار التعبئة على DXN';out.scrollIntoView({block:'center'})}}
 }
