@@ -25,7 +25,7 @@ async function readDraft(source, trustedOrigin){
  }
  return result
 }
-async function prepare(page,draft){
+async function prepare(page,draft,step=()=>{}){
  guard(page)
  const code=digits(draft.sponsorNo).trim()
  const country=countries[clean(draft.market)]||clean(draft.market)
@@ -53,9 +53,11 @@ async function prepare(page,draft){
   await click(page.getByRole('listbox').getByRole('option',{name:hits[0].trim(),exact:true}))
   return true
  }
+ step('country')
  await click(exact('-- Select Country --'))
  if(!await pick(country))return {stage:'country_unconfirmed'}
  await page.getByRole('button',{name:country,exact:true}).waitFor({timeout:6000})
+ step('sponsor')
  const sponsor=input('sponsorName')
  if(await sponsor.count()!==1||(await sponsor.inputValue()).trim())return {stage:'fresh_form_required'}
  if(!await fill('sponsorCode',code))return {stage:'code_unconfirmed'}
@@ -66,16 +68,19 @@ async function prepare(page,draft){
  })
  if(!name||await input('sponsorCode').inputValue()!==code)return {stage:'sponsor_unconfirmed'}
  // No applicant fields until the sponsor has been returned.
+ step('applicant')
  for(const [field,value] of Object.entries({'fullName':draft.fullName,'addressFull.address':draft.en,'addressFull.city':draft.city,'addressFull.postCode':draft.zip})){
   if(['addressFull.postCode','addressFull.city','addressFull.address'].includes(field)&&!value)continue
   if(!await fill(field,value))missing.add(field)
  }
  const combo=text=>page.getByRole('combobox').filter({has:exact(text)})
+ step('gender')
  const gender=draft.gender==='ذكر'?'Male':draft.gender==='أنثى'?'Female':''
  if(gender&&await combo(gender).count()!==1){
   await click(combo(gender==='Male'?'Female':'Male'))
   if(!await pick(gender)||await combo(gender).count()!==1)missing.add('gender')
  }
+ step('nationality')
  const nat=nationalities[clean(draft.nationality)]||clean(draft.nationality)
  if(nat){
   await click(exact('-- Select Nationality --'))
@@ -86,6 +91,7 @@ async function prepare(page,draft){
   else await page.keyboard.press('Escape')
  }
  if(nat&&await exact(nat).count()!==1)missing.add('nationality')
+ step('birth')
  const date=new Date(draft.birth+'T00:00:00Z')
  if(!Number.isFinite(+date)||date.toISOString().slice(0,10)!==draft.birth||date>Date.now())missing.add('birth')
  else {
@@ -99,6 +105,7 @@ async function prepare(page,draft){
   if(await page.getByRole('button',{name:[day,month,year].join('/'),exact:true}).count()!==1)missing.add('birth')
  }
  const state=draft.province||({'البصرة':'Basra','بغداد':'Baghdad'}[draft.region]||draft.region)
+ step('state')
  await click(exact('-- Select State --'))
  const stateOptions=page.getByRole('listbox').getByRole('option')
  await stateOptions.first().waitFor({timeout:4500})
@@ -111,6 +118,7 @@ async function prepare(page,draft){
   if(!(await page.getByRole('combobox').allTextContents()).some(t=>match(t,selected)))missing.add('province')
  }
  if(missing.has('province'))await page.keyboard.press('Escape')
+ step('language')
  const language=draft.lang==='العربية'?'العربية':'English'
  if(language!=='English'&&await combo('English').count()===1){
   await click(combo('English'));await pick(language)
