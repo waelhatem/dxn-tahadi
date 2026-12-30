@@ -46,14 +46,19 @@
       report('progress',id,{message:'جارٍ تحميل محرك القراءة على الجهاز...'});
       await loadTesseract();
       report('progress',id,{message:'جارٍ قراءة النص العربي والإنجليزي من الصورة...'});
-      worker=await window.Tesseract.createWorker(['eng','ara'],1,{
+      worker=await window.Tesseract.createWorker(['ara','eng'],1,{
         cacheMethod:'none',logger:function(message) {
           if (message && message.status==='recognizing text' && typeof message.progress==='number') {
             report('progress',id,{message:'جارٍ تحليل الصورة: '+Math.min(100,Math.round(message.progress*100))+'٪'});
           }
         }
       });
-      var response=await worker.recognize(file);
+      await worker.setParameters({tessedit_pageseg_mode:'6'});
+      const bitmap=await createImageBitmap(file);
+      const canvas=document.createElement('canvas'),scale=Math.min(1,2500/Math.max(bitmap.width,bitmap.height));
+      canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+      canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+      var response=await worker.recognize(canvas);
       var raw=String(response && response.data && response.data.text || '');
       report('result',id,{text:raw.slice(0,12000)});
     }catch(error) {
