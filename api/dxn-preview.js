@@ -28,7 +28,9 @@ module.exports=async(req,res)=>{
   stage="wait_intro"
 
   stage='intro_click'
-  await enter.click({trial:probe,timeout:23000})
+  const alert=page.getByRole('alertdialog').first()
+  if(probe){await alert.waitFor({timeout:16000});return res.json({message:(await alert.innerText()).slice(0,330)})}
+  await enter.click({timeout:12000})
   if(probe)return res.json({stage:'intro_clickable'})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
