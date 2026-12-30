@@ -73,6 +73,24 @@ module.exports=async function handler(req,res) {
     if(String(boot.data?.role||'').toLowerCase()!=='leader'){
       return reply(res,403,{error:'الخزنة مخصصة للقائد فقط'});
     }
+    if(['agent_pending','agent_key','agent_ack'].includes(body.action)){
+      if(process.env.DXN_AGENT_INBOX!=='enabled')return reply(res,200,{enabled:false})
+      const keys='/rest/v1/dxn_agent_keys',rows='/rest/v1/dxn_agent_receipts'
+      if(body.action==='agent_key'){
+        if(!UUID_PATTERN.test(body.id)||typeof body.spki!=='string'||!/^[A-Za-z0-9+/=]{564}$/.test(body.spki))return reply(res,400,{error:'invalid key'})
+        const write=await sb('POST',keys,{id:body.id,spki:body.spki})
+        return write.ok?reply(res,200,{ok:true}):reply(res,409,{error:'key conflict'})
+      }
+      if(body.action==='agent_ack'){
+        if(!Array.isArray(body.ids)||!body.ids.length||body.ids.length>50||!body.ids.every(x=>typeof x==='string'&&UUID_PATTERN.test(x)))return reply(res,400,{error:'invalid receipt'})
+        const write=await sb('PATCH',rows+'?imported_at=is.null&id=in.('+body.ids.join(',')+')',{imported_at:new Date().toISOString(),envelope:null})
+        return write.ok?reply(res,200,{ok:true}):reply(res,503,{error:'ack failed'})
+      }
+      const key=await sb('GET',keys+'?select=id&limit=1')
+      const list=await sb('GET',rows+'?select=id,member_no,sponsor_no,envelope&imported_at=is.null&order=received_at.asc&limit=50')
+      if(!key.ok||!list.ok)return reply(res,503,{error:'inbox unavailable'})
+      return reply(res,200,{enabled:true,kid:key.data[0]?.id||null,items:list.data})
+    }
     if(body.action==='load') {
       const found=await sb('GET',TABLE_PATH+'?select=encrypted_envelope,revision&vault_id=eq.leader&limit=1');
       if(!found.ok)return reply(res,503,{error:'تعذر قراءة الخزنة المشفرة من قاعدة البيانات'});
