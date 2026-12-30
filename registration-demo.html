@@ -369,6 +369,14 @@ function fillProfile(form,values,key){
  for(const [id,value] of Object.entries(values)){
    const field=form.elements.namedItem(id)
    if(!field)return false
+   if(id==='province' && field.tagName==='SELECT'){
+    const choices=Array.from(field.options).filter(o=>!o.disabled && o.value.trim())
+    if(choices.length===1 && choices[0].value.trim()==='-'){
+     field.value=choices[0].value
+     continue
+    }
+    if(!value || value.trim()==='-' || !choices.some(o=>o.value===value))return false
+   }
    field.value=value
    if(field.value!==value)return false
  }
@@ -395,6 +403,15 @@ function checkProfile(){
  const local=document.createElement('form')
  const schema={country:'text',sponsorCode:'text',fullName:'text',gender:'text',birthDate:'date',identity:'text',nationality:'text',mobile:'tel',email:'email',language:'text',password:'password',confirmPassword:'password',address:'text',province:'text',city:'text',postCode:'text'}
  for(const [name,type] of Object.entries(schema)){
+  // Offline fixture for the observed Iraqi registration menu.
+  if(name==='province' && nations.get(norm(a.market.value))==='IQ'){
+   const menu=document.createElement('select')
+   menu.name=name;menu.required=true
+   menu.add(new Option('-- Select State --',''))
+   menu.add(new Option('-','-'))
+   local.append(menu)
+   continue
+  }
   const el=document.createElement('input')
   el.name=name;el.type=type;el.required=name!=='postCode';el.autocomplete='off'
   if(type==='password')el.pattern='[A-Z]{3}[a-z]{3}[0-9]{3}'
