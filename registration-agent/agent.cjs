@@ -129,11 +129,13 @@ async function prepare(page,draft,step=()=>{}){
  return {stage:'stopped_before_continue',sponsorName:name,stateMode:dashOnly?'dash_only':'named',needsReview:[...missing],untouched:['identity','mobile','email','password','confirmPassword','beneficiary','purchase']}
 }
 
-async function requiredFields(page,draft){
+async function requiredFields(page,draft,verifiedName){
  guard(page)
  const root=page.locator('input[name="sponsorCode"]:visible')
  if(await root.count()!==1)throw Error('profile unavailable')
- const scan=()=>root.evaluate((el,genderProvided)=>{
+ const scan=()=>root.evaluate((el,{genderProvided,expectedCode,expectedName})=>{
+  const returned=el.ownerDocument.querySelector('input[name="sponsorName"]')
+  const confirmed=!!expectedName&&returned?.readOnly&&returned.value.trim()===expectedName&&el.value.trim()===expectedCode
   const form=el.form||el.closest('main')||document
   const controls=[...form.querySelectorAll('input:not([type=hidden]),select,textarea,[role=combobox],[role=checkbox]')]
   const result=[]
@@ -150,18 +152,24 @@ async function requiredFields(page,draft){
    const empty=check?!(c.checked||c.getAttribute('aria-checked')==='true'):c.type==='radio'?!controls.some(t=>t.type==='radio'&&t.name===c.name&&t.checked):!v||c.hasAttribute('data-placeholder')||/^(-+\s*)?(select|choose|اختر)\b/i.test(v)
    if(!invalid&&!(required&&(empty||(!genderProvided&&/^(male|female)$/i.test(v)))))continue
    const name=((c.name||'')+' '+title).toLowerCase()
+   if(c===el||c===returned){
+    const key=c===el&&!confirmed?'sponsorNo':''
+    result.push({key,label:key?'رقم عضوية الراعي':c===el?'رقم الراعي مطابق لكن DXN أظهر تنبيهًا على الحقل':'حقل اسم الراعي التلقائي يحتاج إلى تحقق'})
+    continue
+   }
+   if(check&&/sponsor/i.test(title+' '+c.name)&&!invalid&&!c.required&&c.getAttribute('aria-required')!=='true'&&!star)continue
    const match=[
     [/postal|post.?code|zip/,'zip','الرمز البريدي'],[/district|area|suburb|locality/,'area','المنطقة'],
     [/city|town/,'city','المدينة'],[/state|province/,'region','المحافظة'],[/address/,'en','العنوان الإنجليزي'],
     [/e.?mail/,'email','البريد الإلكتروني'],[/phone|mobile|tel\b/,'phone','رقم الهاتف'],[/passport|identity|national.?id|\bic\b/,'ic','رقم الهوية أو جواز السفر'],
-    [/gender|sex/,'gender','الجنس'],[/nationality/,'nationality','الجنسية'],[/birth/,'birth','تاريخ الميلاد'],[/sponsor/,'sponsorNo','رقم الراعي'],[/full.?name/,'fullName','الاسم الكامل'],[/country/,'market','الدولة'],[/language/,'lang','اللغة'],[/password/,'password','كلمة المرور']
+    [/gender|sex/,'gender','الجنس'],[/nationality/,'nationality','الجنسية'],[/birth/,'birth','تاريخ الميلاد'],[/full.?name/,'fullName','الاسم الكامل'],[/country/,'market','الدولة'],[/language/,'lang','اللغة'],[/password/,'password','كلمة المرور']
    ].find(([rx])=>rx.test(name))
    const key=match?.[1]||''
    result.push({key,label:match?.[2]||title.replace(/[*＊]/g,'').trim().slice(0,65)||'حقل إلزامي غير معرّف',areaInput:key==='area'&&empty&&['text','search'].includes(c.type)&&!c.readOnly&&!c.hasAttribute('role')})
    if(result.at(-1).areaInput)result.at(-1).areaName=c.name||''
   }
   return result
- },!!draft.gender)
+ },{genderProvided:!!draft.gender,expectedCode:digits(draft.sponsorNo).trim(),expectedName:verifiedName})
  let rows=await scan()
  const areas=rows.filter(r=>r.areaInput)
  if(draft.area&&areas.length===1&&/^[a-zA-Z0-9._-]+$/.test(areas[0].areaName)){
