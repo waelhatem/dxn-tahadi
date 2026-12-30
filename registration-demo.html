@@ -290,7 +290,14 @@ function country(){
   const randomBytes = n => crypto.getRandomValues(new Uint8Array(n));
   function unbiased(chars) { const len=chars.length; const max=Math.floor(256/len)*len; while(true) { const b=randomBytes(1)[0]; if(b<max)return chars[b%len]; } }
   function randomIndex(bound) { const limit=Math.floor(4294967296/bound)*bound;let n;do{n=crypto.getRandomValues(new Uint32Array(1))[0];}while(n>=limit);return n%bound; }
-  function newPassword() { const up='ABCDEFGHJKLMNPQRSTUVWXYZ',low='abcdefghjkmnpqrstuvwxyz',num='23456789';const list=[];for(let i=0;i<3;i++)list.push(unbiased(up),unbiased(low),unbiased(num));for(let i=list.length-1;i>0;i--){const j=randomIndex(i+1);[list[i],list[j]]=[list[j],list[i]];}return list.join(''); }
+  function newPassword(){
+    const consonants='bdfghjklmnprstvwz'
+    const syllable=()=>unbiased(consonants)+unbiased('aeiou')+unbiased(consonants)
+    const first=syllable()
+    let second
+    do { second=syllable() } while(second===first)
+    return first.toUpperCase()+second+String(randomIndex(1000)).padStart(3,'0')
+  }
 let ticket=null,hideTimer
 function mask(){
  clearTimeout(hideTimer)
