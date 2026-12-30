@@ -3,9 +3,10 @@ let busy=false, next=0
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store')
  if(process.env.VERCEL_ENV!=='preview')return res.status(404).end()
- if(req.method==='GET')return res.json({stage:'ready'})
- if(req.method!=='POST'||req.headers.origin!=='https://'+req.headers.host||req.headers['x-draft-test']!=='1'||req.body?.read!==true||!/^\d{9}$/.test(String(req.body?.sponsor||'')))return res.status(403).end()
- const x=req.body.draft,fields=['market','fullName','birth','gender','nationality','lang','en','city','region','zip',...(x&&Object.hasOwn(x,'area')?['area']:[])]
+ const probe=req.method==='GET'&&req.query?.check==='browser'
+ if(!probe&&req.method==='GET')return res.json({stage:'ready'})
+ if(!probe&&(req.method!=='POST'||req.headers.origin!=='https://'+req.headers.host||req.headers['x-draft-test']!=='1'||req.body?.read!==true||!/^\d{9}$/.test(String(req.body?.sponsor||''))))return res.status(403).end()
+ const x=req.body?.draft,fields=['market','fullName','birth','gender','nationality','lang','en','city','region','zip',...(x&&Object.hasOwn(x,'area')?['area']:[])]
  if(x!==undefined&&(!x||Object.keys(x).length!==fields.length||fields.some(k=>typeof x[k]!=='string'||(!['area','city','zip','gender','nationality','en'].includes(k)&&!x[k].trim())||x[k].length>(k==='en'?400:k==='zip'?16:140)||/[\x00-\x1F]/.test(x[k]))||!/^\d{4}-\d{2}-\d{2}$/.test(x.birth)||!(Date.parse(x.birth)<Date.now())||new Date(x.birth).toISOString().slice(0,10)!==x.birth||!['','ذكر','أنثى'].includes(x.gender)||!['English','العربية'].includes(x.lang)))return res.status(400).json({stage:'invalid_draft'})
  if(busy||Date.now()<next)return res.status(429).json({stage:'busy'})
  busy=true;next=Date.now()+45000
@@ -22,6 +23,7 @@ module.exports=async(req,res)=>{
   stage='open'
   await worker.openRegistration(page)
   stage='intro'
+  if(probe){await page.getByRole("button",{name:/I have read and understand/i}).waitFor({timeout:11000});return res.json({stage:"intro_visible"})}
   await page.getByRole('button',{name:'I have read and understand, Continue',exact:true}).click()
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
@@ -47,6 +49,7 @@ module.exports=async(req,res)=>{
   stage='capture'
   const shot=await page.screenshot({type:'jpeg',quality:72,fullPage:true,mask:[page.locator('input[type=password],input[name="sponsorCode"],input[name="sponsorName"]')]})
   return res.json({stage:result.stage,activationStatus:require('../registration-agent/ticket.cjs').activationStatus(null),state:result.stateMode,missing:result.needsReview,image:shot.toString('base64')})
- }catch(e){return res.status(502).json({stage})}
+  }catch(e){const reason=e?.name==='TimeoutError'?'timeout':e?.code==='ENOENT'?'missing_file':e?.code==='ERR_MODULE_NOT_FOUND'?'missing_module':/net::ERR/.test(e?.message)?'network':'failed'
+ console.warn('DXN preview',stage,reason);return res.status(probe?200:502).json({stage,reason})}
  finally{clearTimeout(timer);if(browser)await browser.close().catch(()=>{});busy=false}
 }
