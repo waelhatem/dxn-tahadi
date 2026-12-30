@@ -28,10 +28,14 @@ module.exports=async(req,res)=>{
   stage="wait_intro"
 
   stage='intro_click'
-  const alert=page.getByRole('alertdialog').first()
-  if(probe){await alert.waitFor({timeout:16000});return res.json({message:(await alert.innerText()).slice(0,330)})}
-  await enter.click({timeout:12000})
-  if(probe)return res.json({stage:'intro_clickable'})
+  const switchStore=page.getByRole('alertdialog').filter({hasText:/Switch Country/i}).filter({hasText:/switch to the store/i})
+  let dismissed=false
+  await page.addLocatorHandler(switchStore,async()=>{
+   await switchStore.getByRole('button',{name:'Close',exact:true}).click({timeout:6000})
+   dismissed=true
+  })
+  await enter.click({trial:probe,timeout:22000})
+  if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
   const draft=x?{...x,sponsorNo:String(req.body.sponsor)}:{market:'IRAQ',sponsorNo:String(req.body.sponsor),fullName:'Test Applicant',birth:'1990-05-15',gender:'ذكر',nationality:'IRAQI',lang:'English',en:'Al Hussein District, Street 15, House 24, Al Zubair, Basra',city:'Basra',region:'Basra',zip:'61006'}
@@ -57,6 +61,6 @@ module.exports=async(req,res)=>{
   const shot=await page.screenshot({type:'jpeg',quality:72,fullPage:true,mask:[page.locator('input[type=password],input[name="sponsorCode"],input[name="sponsorName"]')]})
   return res.json({stage:result.stage,activationStatus:require('../registration-agent/ticket.cjs').activationStatus(null),state:result.stateMode,missing:result.needsReview,image:shot.toString('base64')})
   }catch(e){const reason=e?.name==='TimeoutError'?'timeout':e?.code==='ENOENT'?'missing_file':e?.code==='ERR_MODULE_NOT_FOUND'?'missing_module':/net::ERR/.test(e?.message)?'network':'failed'
- console.warn('DXN preview',stage,reason);if(probe&&stage==='intro_click')return res.json({stage,detail:String(e.message).slice(-540)});return res.status(probe?200:502).json({stage,reason})}
+ console.warn('DXN preview',stage,reason);return res.status(probe?200:502).json({stage,reason})}
  finally{clearTimeout(timer);if(browser)await browser.close().catch(()=>{});busy=false}
 }
