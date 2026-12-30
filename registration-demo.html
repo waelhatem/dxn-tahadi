@@ -570,6 +570,7 @@ let revisionQ=0,quick=false,parsed=false,expanded=false,reader=null,scanTimer,au
 const digitsQ=s=>s.replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16)
 const keyQ=s=>s.toLowerCase().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/[ًٌٍَُِّْـ]/g,'').trim().replace(/\s+/g,' ')
 const aliases=qKeys.flatMap(k=>qnames[k].split('|').map(n=>[keyQ(n),k])).sort((a,b)=>b[0].length-a[0].length)
+let suggestMarket=false
 const liveRequired=new Set()
 function parseQ(raw){
  raw=digitsQ(raw).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'')
@@ -579,6 +580,15 @@ function parseQ(raw){
  .replace(/(رقم\s*الهوية)\s*[:•]?\s*(\d{6,20})(?:\s+[a-z]{1,3})?[ \t]*$/gmi,'رقم الهوية: $2')
 
  const fields={},conflict=new Set()
+ const compactMail=raw.replace(/[ \t]*@[ \t]*/g,'@').replace(/(@[a-z0-9-]+)[^\n@]{0,14}\n\s*\.?\s*(com|net|org|edu|co|io)\b/gi,'$1.$2').replace(/(@[\w-]+)\s*\.\s*/g,'$1.')
+ const mailHits=[...new Set(compactMail.match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/ig)||[])]
+ const idHits=new Set()
+ for(const line of raw.split('\n')){
+   const row=keyQ(line)
+   if(!/(?:هوي[هة]|هويه|هويۃ|identity|id number)/i.test(row))continue
+   const hits=row.match(/(?<![A-Za-z0-9])\d{6,20}(?![A-Za-z0-9])/g)||[]
+   for(const hit of hits)idHits.add(hit)
+ }
  function put(k,v){if(!v)return;if(fields[k]&&fields[k]!==v)conflict.add(k);else fields[k]=v}
  let prior=''
  for(let line of digitsQ(raw).split(/[\n;؛|]+/)){
@@ -601,6 +611,10 @@ function parseQ(raw){
  if(phones.length===1&&fields.phone?.endsWith('+'))fields.phone=phones[0]
  if(/^رقم\s*(تلفون|هاتف)/.test(fields.phone||''))fields.phone=''
  if(fields.region&&fields.phone?.startsWith('+963')&&!fields.residence&&provinces.some(p=>norm(p.split(' – ')[1])===norm(fields.region)))fields.residence='سوريا'
+ if(mailHits.length===1)fields.email=mailHits[0]
+ if(idHits.size===1)fields.ic=[...idHits][0]
+ if(idHits.size>1)conflict.add('ic')
+ if(mailHits.length>1)conflict.add('email')
  for(const k of conflict)fields[k]=''
  return fields
 }
@@ -624,16 +638,17 @@ function checkQ(reveal){
  const bad=[],missing=[]
  const valid={market:()=>nations.has(norm(x.market)),residence:()=>!!nation(),sponsorNo:()=>/^\d{9}$/.test(x.sponsorNo),fullName:()=>x.fullName.length>=3&&!/\d/.test(x.fullName),birth:()=>/^\d{4}-\d\d-\d\d$/.test(x.birth)&&Date.parse(x.birth)<Date.now()&&new Date(x.birth).toISOString().slice(0,10)===x.birth,gender:()=>['ذكر','أنثى'].includes(x.gender),phone:()=>/^\+?[1-9]\d{6,14}$/.test(x.phone),email:()=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email),lang:()=>['English','العربية'].includes(x.lang),en:()=>/[a-z]/i.test(x.en)&&!/[ء-ي]/.test(x.en),region:()=>!sy||provinces.some(p=>p.split(' – ').some(n=>norm(n)===norm(x.region))),ic:()=>x.ic.length>=3}
  for(const k of qKeys){
- const field=qFields[k],absent=!x[k]&&(liveRequired.has(k)||!['area','zip','city'].includes(k))
+ const field=qFields[k],absent=!x[k]&&(liveRequired.has(k)||!['area','zip','city','gender','nationality','lang','en','address'].includes(k))
  const wrong=!!x[k]&&(x[k].length>field.maxLength||!!valid[k]&&!valid[k]())
  if(absent||wrong)(absent?missing:bad).push(qnames[k].split('|')[0])
  field.parentElement.classList.toggle('bad',absent||wrong)
  field.setAttribute('aria-invalid',String(absent||wrong))
- if(reveal)field.parentElement.hidden=!expanded&&!absent&&!wrong
+ if(reveal)field.parentElement.hidden=!expanded&&!absent&&!wrong&&!(k==='market'&&suggestMarket)
  }
  const ok=!bad.length&&!missing.length
- qMsg.textContent=ok?'اكتملت الحقول المطلوبة. راجع البيانات قبل التشغيل.':[(missing.length?'أكمل الحقول الناقصة: '+missing.join('، '):''),(bad.length?'صحّح: '+bad.join('، '):'')].filter(Boolean).join(' • ')
+ qMsg.textContent=ok?'اكتملت البيانات الأولية. راجع البيانات قبل اختبار DXN.':[(missing.length?'أدخل لاستكمال الطلب: '+missing.join('، '):''),(bad.length?'صحّح: '+bad.join('، '):'')].filter(Boolean).join(' • ')
  $('#runTest').disabled=!ok
+ if(ok&&!expanded&&!reveal){expanded=true;$('#reviewToggle').textContent='عرض النواقص فقط';for(const el of Object.values(qFields))el.parentElement.hidden=false}
  return ok?x:null
 }
 
@@ -654,6 +669,7 @@ function stopRead(){
  $('#analyze').disabled=false
 }
 function invalidateQ(){
+ suggestMarket=false
  liveRequired.clear();for(const k of qKeys)qFields[k].parentElement.firstChild.textContent=qnames[k].split('|')[0]+(['area','city'].includes(k)?' (اختياري ما لم يطلبه DXN)':'')
  revisionQ++
  stopRead();parsed=false;expanded=false;autoEn=autoZip=''
@@ -663,13 +679,17 @@ function invalidateQ(){
  $('#probe input[type=checkbox]').checked=false
 }
 function analyzeQ(){
+ if(parsed){checkQ(true);qMsg.scrollIntoView({block:'center'});return}
  invalidateQ()
  liveRequired.clear();const x=parseQ(qRaw.value)
+ suggestMarket=!x.market&&x.residence==='سوريا'&&x.phone?.startsWith('+963')
+ if(suggestMarket){x.market='سوريا';qFields.market.parentElement.firstChild.textContent='دولة التسجيل المقترحة • راجعها قبل التشغيل'}
+ if(!x.lang)x.lang='English'
  for(const k of qKeys)qFields[k].value=cleanQ(k,x[k]||'')
  parsed=true;$('#reviewToggle').hidden=false;$('#reviewToggle').textContent='مراجعة جميع البيانات'
  checkQ(true)
- expanded=true;$('#reviewToggle').textContent='عرض النواقص فقط';checkQ(true)
- if(x.residence==='سوريا'&&x.phone?.startsWith('+963'))qMsg.textContent+=' • راجع اقتراح دولة الإقامة والاسم ورقم الهاتف.'
+ if(!$('#runTest').disabled){expanded=true;$('#reviewToggle').textContent='عرض النواقص فقط';checkQ(true)}
+
  qMsg.scrollIntoView({block:'center'})
 }
 $('#quickOpen').onclick=()=>{
