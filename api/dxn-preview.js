@@ -38,7 +38,10 @@ module.exports=async(req,res)=>{
   stage='intro_click'
   stage='retail_prompt'
   const retail=page.getByRole('dialog').filter({hasText:'Choose Retail Purchase Location'})
-  await page.addLocatorHandler(retail,async()=>{await retail.getByRole('button',{name:'Close',exact:true}).click({timeout:4500})})
+  if(await retail.waitFor({state:'visible',timeout:5500}).then(()=>true,()=>false)){
+   await retail.getByRole('button',{name:'Close',exact:true}).click({timeout:6500})
+   await retail.waitFor({state:'hidden',timeout:4000})
+  }
   stage='intro_click'
   await enter.click({trial:probe,timeout:14000})
   if(probe)return res.json({stage:'intro_clickable',dismissed})
