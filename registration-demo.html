@@ -206,6 +206,26 @@ const latin={الحسين:"Al Hussein",الزمالك:"Zamalek",القاهرة:"
 provinces.forEach(p=>{let [en,ar]=p.split(' – ');latin[ar]=en.split(' / ')[0]})
 const alphabet='ءآأإابتثجحخدذرزسشصضطظعغفقكلمنهويةىؤئ'.split('')
 const sounds='-,A,A,I,a,b,t,th,j,h,kh,d,dh,r,z,s,sh,s,d,t,z,a,gh,f,q,k,l,m,n,h,w,y,a,a,u,i'.split(',')
+const khasib=x=>/^(?:اب[واي]|او)الخصيب$|^(?:abu|abo|abi|abil)(?:al|el)?kh[au]s(?:ee|i)b$/.test(norm(x))
+function placeKey(s){
+ const key=norm(s.replace(/[\u200e\u200f\u061c]/g,''))
+ if(khasib(key))return 'abualkhaseeb'
+ if(!key)return ''
+ const alias=Object.keys(latin).find(word=>norm(word)===key)
+ return alias?norm(latin[alias]):key
+}
+function composeAddress(address,area,city){
+ const parts=address.split(/[,،\n]+/).map(s=>s.trim()).filter(Boolean)
+ const places=[area,city].map(placeKey).filter(Boolean)
+ const seen=new Set()
+ return [...parts,area.trim(),city.trim()].filter(Boolean).filter(s=>{
+  const key=placeKey(s)
+  if(!places.includes(key))return true
+  if(seen.has(key))return false
+  seen.add(key)
+  return true
+ }).map(s=>khasib(s)?'Abu Al Khaseeb':convert(s)).join(', ')
+}
 function convert(s){return s.replace(/حي\s+الحسين(?=[،,\s]|$)/g,'Al Hussein District').replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16).replace(/،/g,',').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[ء-ي]+/g,w=>latin[w]||[...w].map(c=>sounds[alphabet.indexOf(c)]||'').join('').replace(/^./,c=>c.toUpperCase()))}
 let i=0,sy=false,oldZip=''
 function setZip(){a.zip.value='';$('#postHint').textContent=''}
@@ -281,7 +301,7 @@ function officeMatch(region=a.region.value,area=a.area.value){
 
  let district=norm(area.trim()||a.city.value)
  if(province==='البصره'){
-  const khasib=x=>/^(?:اب[واي]|او)الخصيب$|^(?:abu|abo|abi|abil)(?:al|el)?kh[au]s(?:ee|i)b$/.test(norm(x))
+
   if(khasib(district))district='ابوالخصيب'
   else if(!area.trim()&&['','البصره','بصره','basra','basrah','albasra','albasrah'].includes(district)){
    const parts=a.address.value.split(/[،,؛/\n-]+/).map(s=>s.trim())
@@ -390,7 +410,7 @@ f.oninput=({target:t})=>{
  if(t===a.market||t===a.residence)country()
  if(['residence','region','province','city','area'].includes(t.name)||(t.name==='address'&&nation()==='IQ'&&!a.area.value.trim()))locate()
  if(t===a.city||t===a.address||t===a.area){
- a.en.value=convert([a.address.value,a.area.value===a.city.value?"":a.area.value,a.city.value].filter(Boolean).join(', '));a.en.setCustomValidity('')
+ a.en.value=composeAddress(a.address.value,a.area.value,a.city.value);a.en.setCustomValidity('')
 
  }
 }
@@ -493,7 +513,7 @@ async function preview(){
  if(!agree.checked){out.textContent='اقرأ التعليمات وأكّد رغبتك في الاختبار.';agree.focus();return}
  const token=++serial
  busy=true;back.disabled=btn.disabled=agree.disabled=true;btn.textContent='جارٍ التحقق…'
- const draft={market:new Intl.DisplayNames(['en'],{type:'region'}).of(nations.get(norm(a.market.value))).toUpperCase(),fullName:steps.includes('latinName')?a.latinName.value:a.fullName.value,birth:a.birth.value,gender:a.gender.value,nationality:a.nationality.value,lang:a.lang.value,en:a.en.value,city:convert(a.city.value),region:sy?a.province.value.split(' – ')[0]:convert(a.region.value),zip:a.zip.value,area:convert(a.area.value)}
+ const draft={market:new Intl.DisplayNames(['en'],{type:'region'}).of(nations.get(norm(a.market.value))).toUpperCase(),fullName:steps.includes('latinName')?a.latinName.value:a.fullName.value,birth:a.birth.value,gender:a.gender.value,nationality:a.nationality.value,lang:a.lang.value,en:a.en.value,city:khasib(a.city.value)?'Abu Al Khaseeb':convert(a.city.value),region:sy?a.province.value.split(' – ')[0]:convert(a.region.value),zip:a.zip.value,area:khasib(a.area.value)?'Abu Al Khaseeb':convert(a.area.value)}
  try{
  const response=await fetch('/api/dxn-preview',{method:'POST',headers:{'Content-Type':'application/json','X-Draft-Test':'1'},body:JSON.stringify({read:true,review:true,contact:{residence:nation(),ic:a.ic.value,email:a.email.value,phone:a.phone.value.replace(/[\s()-]/g,'')},sponsor:a.sponsorNo.value,draft})})
  const result=await response.json().catch(()=>({stage:'http_'+response.status}))
