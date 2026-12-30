@@ -45,17 +45,7 @@ module.exports=async(req,res)=>{
    await retail.waitFor({state:'hidden',timeout:4000})
   }
   stage='intro_click'
-  await enter.click({trial:probe&&req.query.field!=="state",timeout:14000})
-  if(probe&&req.query.field==='state'){
-  await page.getByText('-- Select Country --',{exact:true}).click()
-  await page.getByRole('option',{name:'IRAQ',exact:true}).click()
-  await page.locator('input[name=sponsorCode]:visible').waitFor()
-  const info=()=>page.locator('[role=combobox]:visible').evaluateAll(es=>es.filter(e=>/state|province/i.test(e.closest('[data-slot=form-item]')?.innerText||e.innerText)).map(e=>[e.innerText,e.hasAttribute('data-placeholder')]))
-  const before=await info()
-  const first=await worker.selectState(page,'Basra','IRAQ')
-  const second=await worker.selectState(page,'Basra','IRAQ')
-  return res.json({before,first,second,after:await info()})
-  }
+  await enter.click({trial:probe,timeout:14000})
   if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
