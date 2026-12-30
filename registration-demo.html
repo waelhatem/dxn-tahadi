@@ -48,7 +48,7 @@ footer{display:flex;gap:12px;margin-top:20px}footer button{padding:12px 17px;bac
 #reveal{color:#043936;background:#ffe4a3;border-radius:9px;padding:5px 12px;font-size:14px}
 #secret{letter-spacing:1px;font-size:17px}
 #dataReview summary{cursor:pointer;font-weight:800;padding:10px 0}
-</style><!--Copyright 2018 Boutros International. (http://www.boutrosfonts.com)
+#swap{background:#fff5d9;padding:12px;border-radius:12px}#swapBtn{background:#055848;color:white;padding:9px 15px;border-radius:10px}[data-summary] div{border-bottom:1px solid #d3e4dd;padding:8px 0;line-height:1.5}[data-summary] small{display:block;color:#42675f;margin:0}[data-summary] bdi{display:block;font-weight:800;text-align:start;overflow-wrap:anywhere}</style><!--Copyright 2018 Boutros International. (http://www.boutrosfonts.com)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -157,10 +157,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <label>رقم الهوية أو جواز السفر التجريبي<input required name="ic" dir="ltr" maxlength="40" placeholder="TEST12345"></label><label>الجنسية<input name="nationality" required maxlength="70"></label></section>
 <section hidden><h3>الإقامة والتواصل</h3>
 <label>دولة الإقامة الفعلية<input name="residence" list="countries" required maxlength="70"></label>
-<datalist id="countries"></datalist><label>المدينة<input name="city" required maxlength="90"></label>
+<datalist id="countries"></datalist>
 <label>المحافظة<select name="province" required></select></label>
-<label>المحافظة أو المقاطعة<input name="region" required maxlength="90"></label>
-<label>المنطقة أو مكتب البريد<input name="area" list="offices" maxlength="100" placeholder="اسم المنطقة"></label><datalist id="offices"></datalist><label>العنوان بالعربية أو الإنجليزية<input name="address" required maxlength="220" placeholder="الحي، الشارع، رقم المنزل"></label>
+<label>المحافظة أو المقاطعة<input name="region" list="governorates" required maxlength="90"></label><datalist id="governorates"></datalist><label>المدينة<input name="city" required maxlength="90"></label>
+<label>المنطقة أو مكتب البريد<input name="area" list="offices" maxlength="100" placeholder="اسم المنطقة"></label><datalist id="offices"></datalist><aside id="swap" hidden><p id="swapText"></p><button type="button" id="swapBtn">تبديل المحافظة والمنطقة</button></aside><label>العنوان بالعربية أو الإنجليزية<input name="address" required maxlength="220" placeholder="الحي، الشارع، رقم المنزل"></label>
 <label>العنوان الإنجليزي للمراجعة<input name="en" required dir="ltr" maxlength="400"></label>
 
 <label>الرمز البريدي<input name="zip" autocomplete="off" aria-describedby="zipAlert" dir="ltr" maxlength="16" placeholder="اتركه فارغاً للبحث التلقائي"></label><p id="zipAlert" aria-live="polite" style="color:#075a4b" hidden></p>
@@ -252,12 +252,12 @@ async function searchZip(){
 }
 
 
-function officeMatch(){
- let province=norm(a.region.value)
+function officeMatch(region=a.region.value,area=a.area.value){
+ let province=norm(region)
  if(['بصره','basra','basrah','albasrah','albasra'].includes(province))province='البصره'
  const rows=offices[Object.keys(offices).find(x=>norm(x)===province)]||[]
 
- let district=norm(a.area.value||a.city.value)
+ let district=norm(area||a.city.value)
  if(['زبير','zubair','alzubair','azzubayr','zubayr','alzubayr'].includes(district))district='الزبير'
  if(['khoralzubair','khawrazzubayr','khorzubair'].includes(district))district='خورالزبير'
  const hits=rows.filter(([name])=>norm(name)===district)
@@ -277,7 +277,32 @@ function checkZip(){
  alert.textContent='مكتب '+office+' • '+code
  alert.hidden=false
 }
+function reversed(){
+ return nation()==='IQ'&&a.area.value.trim()&&!officeMatch().rows.length&&officeMatch(a.area.value,a.region.value).hits.length===1
+}
+function suggest(){
+ const offer=!!reversed()
+ $('#swap').hidden=!offer
+ $('#swapText').textContent=offer?'هل تقصد محافظة '+a.area.value+' ومنطقة '+a.region.value+'؟':''
+ return offer
+}
+$('#swapBtn').onclick=()=>{
+ if(!reversed())return
+ const old=a.region.value
+ a.region.value=a.area.value
+ a.area.value=old
+ a.area.dispatchEvent(new Event('input',{bubbles:true}))
+ a.region.focus()
+}
 function locate(){
+ suggest()
+ const iraqi=nation()==='IQ'
+ const gov=$('#governorates')
+ if(iraqi&&!gov.children.length)for(const name of Object.keys(offices))gov.append(new Option(name,name))
+ if(!iraqi)gov.replaceChildren()
+ a.region.placeholder=iraqi?'مثلاً البصرة':''
+ a.area.placeholder=iraqi?'مثلاً الزبير':'اسم المنطقة'
+
  a.zip.readOnly=false
  $('#zipAlert').hidden=true
  $('#zipAlert').textContent=''
@@ -396,7 +421,16 @@ function show(){
  back.hidden=i===0;done.hidden=true;btn.hidden=false
  $('progress').value=i+1;$('[data-stage]').textContent='الخطوة '+(i+1)+' من 4'
  btn.textContent=['التالي','التالي','تجهيز التذكرة','محاكاة التسجيل'][i]
- sum.textContent=i===3?[...f.querySelectorAll('label')].filter(l=>!l.hidden&&l.lastElementChild.value).map(l=>l.firstChild.textContent+' • '+l.lastElementChild.value).join('\n'):''
+ sum.replaceChildren()
+ if(i===3)for(const label of f.querySelectorAll('label')){
+ const field=label.lastElementChild
+ if(label.hidden||(!field.value&&field!==a.zip))continue
+ const row=document.createElement('div'),title=document.createElement('small'),value=document.createElement('bdi')
+ title.textContent=label.firstChild.textContent
+ value.dir=['birth','phone','sponsorNo','zip','en','email'].includes(field.name)&&field.value?'ltr':'auto'
+ value.textContent=field===a.birth?field.value.split('-').reverse().join('/'):(field.value||'لم يُحدّد')
+ row.append(title,value);sum.append(row)
+ }
  out.textContent='';mask();if(i===3){drawTicket();checkProfile()}d.scrollTop=0
 }
 function reset(){$('#checkResult').hidden=true;$('#checkResult').textContent='';ticket=null;mask();for(const id of ['ref','applicant','mail','marketValue','sponsorValue','codeValue'])$('#'+id).textContent=''
@@ -437,6 +471,7 @@ f.onsubmit=async e=>{
  if(t===a.phone&&!/^\+?[1-9]\d{6,14}$/.test(t.value.replace(/[\s()-]/g,'')))t.setCustomValidity('راجع مفتاح الدولة والرقم')
  if(t===a.en&&(!/[a-z]/i.test(t.value)||/[\u0600-\u06ff]/.test(t.value)))t.setCustomValidity('راجع العنوان الإنجليزي')
  }
+ if(i===2&&suggest()){$('#swapBtn').focus();return}
  if(i===2)checkZip()
  if(pending||!f.reportValidity())return
  if(i===2&&!a.zip.value&&nation()&&a.city.value.trim()&&(sy?a.province:a.region).value.trim()){
