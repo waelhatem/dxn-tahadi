@@ -5,8 +5,8 @@ module.exports=async(req,res)=>{
  if(process.env.VERCEL_ENV!=='preview')return res.status(404).end()
  if(req.method==='GET')return res.json({stage:'ready'})
  if(req.method!=='POST'||req.headers.origin!=='https://'+req.headers.host||req.headers['x-draft-test']!=='1'||req.body?.read!==true||!/^\d{9}$/.test(String(req.body?.sponsor||'')))return res.status(403).end()
- const x=req.body.draft,fields=['market','fullName','birth','gender','nationality','lang','en','city','region','zip']
- if(x!==undefined&&(!x||Object.keys(x).length!==fields.length||fields.some(k=>typeof x[k]!=='string'||(k!=='zip'&&!x[k].trim())||x[k].length>(k==='en'?400:k==='zip'?16:140)||/[\x00-\x1F]/.test(x[k]))||!/^\d{4}-\d{2}-\d{2}$/.test(x.birth)||!(Date.parse(x.birth)<Date.now())||new Date(x.birth).toISOString().slice(0,10)!==x.birth||!['ذكر','أنثى'].includes(x.gender)||!['English','العربية'].includes(x.lang)))return res.status(400).json({stage:'invalid_draft'})
+ const x=req.body.draft,fields=['market','fullName','birth','gender','nationality','lang','en','city','region','zip',...(x&&Object.hasOwn(x,'area')?['area']:[])]
+ if(x!==undefined&&(!x||Object.keys(x).length!==fields.length||fields.some(k=>typeof x[k]!=='string'||(!['area','city','zip'].includes(k)&&!x[k].trim())||x[k].length>(k==='en'?400:k==='zip'?16:140)||/[\x00-\x1F]/.test(x[k]))||!/^\d{4}-\d{2}-\d{2}$/.test(x.birth)||!(Date.parse(x.birth)<Date.now())||new Date(x.birth).toISOString().slice(0,10)!==x.birth||!['ذكر','أنثى'].includes(x.gender)||!['English','العربية'].includes(x.lang)))return res.status(400).json({stage:'invalid_draft'})
  if(busy||Date.now()<next)return res.status(429).json({stage:'busy'})
  busy=true;next=Date.now()+45000
  let browser,stage='runtime',timer
@@ -32,6 +32,18 @@ module.exports=async(req,res)=>{
   stage='password'
   const matched=await ticket.fill(page)
   if(!matched)result.needsReview.push('password')
+  stage='requirements'
+  const pending=await worker.requiredFields(page,draft)
+  const names={language:['lang','اللغة'],province:['region','المحافظة'],birth:['birth','تاريخ الميلاد'],gender:['gender','الجنس'],nationality:['nationality','الجنسية'],fullName:['fullName','الاسم الكامل'],'addressFull.address':['en','العنوان الإنجليزي'],'addressFull.city':['city','المدينة'],'addressFull.postCode':['zip','الرمز البريدي'],password:['password','كلمة المرور']}
+  for(const issue of result.needsReview){
+   const [key,label]=names[issue]||['','حقل يحتاج مراجعة']
+   pending.push({key,label})
+  }
+  if(pending.length){
+   const withheld=pending.filter(r=>['ic','phone','email'].includes(r.key))
+   const required=pending.filter(r=>!withheld.includes(r))
+   return res.json({stage:'needs_fields',keys:[...new Set(required.map(r=>r.key))],labels:[...new Set(required.map(r=>r.label))],withheld:!!withheld.length})
+  }
   stage='capture'
   const shot=await page.screenshot({type:'jpeg',quality:72,fullPage:true,mask:[page.locator('input[type=password],input[name="sponsorCode"],input[name="sponsorName"]')]})
   return res.json({stage:result.stage,activationStatus:require('../registration-agent/ticket.cjs').activationStatus(null),state:result.stateMode,missing:result.needsReview,image:shot.toString('base64')})
