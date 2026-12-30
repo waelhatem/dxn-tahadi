@@ -36,7 +36,11 @@ module.exports=async(req,res)=>{
    await dialog.waitFor({state:'hidden',timeout:4000})
   }
   stage='intro_click'
-  await enter.click({trial:probe,timeout:14000})
+  if(probe){
+ const modal=page.getByRole('dialog').first()
+ await modal.waitFor({timeout:8000})
+ return res.json(await modal.evaluate(el=>[el.innerText.slice(0,130),[...el.querySelectorAll('button')].map(b=>[b.innerText,b.getAttribute('aria-label')]),[...el.querySelectorAll('img')].map(i=>i.alt)].flat().slice(0,8)))}
+  await enter.click({timeout:14000})
   if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
