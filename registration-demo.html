@@ -459,7 +459,7 @@ function reviewReport(result){
  for(const [key,v] of rows){
   const line=document.createElement('div')
   line.style.cssText='padding:.5rem 0;border-bottom:1px solid #cfe3dc;color:'+(v==='match'?'#075946':'#844509')
-  line.textContent=titles[key]+' — '+(v==='match'?'مطابق':v==='different'?'تحتاج القيمة إلى مراجعة':'تعذرت المطابقة')
+  line.textContent=titles[key]+' — '+(v==='match'?'مطابق':v==='different'?'تختلف القيمة المعروضة عن المدخلة':({multiple:'ظهرت أكثر من قيمة مختلفة',format:'تعذرت قراءة صيغة التاريخ',unreadable:'لم تظهر قيمة واضحة للحقل'})[result.reasons?.[key]]||'تعذرت المطابقة')
   $('#auditRows').append(line)
  }
  $('#statement').textContent=result.declaration||'تعذرت قراءة إقرار واضح. لم تُسجّل موافقة.'
