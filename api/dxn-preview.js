@@ -1,0 +1,33 @@
+const worker=require('../registration-agent/agent.cjs')
+let busy=false, next=0
+module.exports=async(req,res)=>{
+ res.setHeader('Cache-Control','private, no-store')
+ if(process.env.VERCEL_ENV!=='preview')return res.status(404).end()
+ if(req.method==='GET')return res.json({stage:'ready'})
+ if(req.method!=='POST'||req.headers.origin!=='https://'+req.headers.host||req.headers['x-draft-test']!=='1'||req.body?.read!==true||!/^\d{9}$/.test(String(req.body?.sponsor||'')))return res.status(403).end()
+ if(busy||Date.now()<next)return res.status(429).json({stage:'busy'})
+ busy=true;next=Date.now()+45000
+ let browser,stage='runtime',timer
+ try{
+  const binary=(await import('@sparticuz/chromium')).default
+  const {chromium}=require('playwright-core')
+  stage='launch'
+  browser=await chromium.launch({args:binary.args,executablePath:await binary.executablePath(),headless:true,timeout:12000})
+  timer=setTimeout(()=>browser.close().catch(()=>{}),38000)
+  const page=await browser.newPage({locale:'en-US',serviceWorkers:'block'})
+  page.setDefaultTimeout(6000)
+  page.setDefaultNavigationTimeout(15000)
+  stage='open'
+  await worker.openRegistration(page)
+  stage='intro'
+  await page.getByRole('button',{name:'I have read and understand, Continue',exact:true}).click()
+  stage='profile'
+  await page.getByText('-- Select Country --',{exact:true}).waitFor()
+  const result=await worker.prepare(page,{market:'IRAQ',sponsorNo:String(req.body.sponsor),fullName:'Test Applicant',birth:'1990-05-15',gender:'ذكر',nationality:'IRAQI',lang:'English',en:'Al Hussein District, Street 15, House 24, Al Zubair, Basra',city:'Basra',region:'Basra',zip:'61006'})
+  if(result.stage!=='stopped_before_continue')return res.json({stage:result.stage})
+  stage='capture'
+  const shot=await page.screenshot({type:'jpeg',quality:72,fullPage:true,mask:[page.locator('input[name="sponsorCode"],input[name="sponsorName"]')]})
+  return res.json({stage:result.stage,state:result.stateMode,missing:result.needsReview,image:shot.toString('base64')})
+ }catch(e){return res.status(502).json({stage})}
+ finally{clearTimeout(timer);if(browser)await browser.close().catch(()=>{});busy=false}
+}
