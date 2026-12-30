@@ -56,6 +56,9 @@ module.exports=async(req,res)=>{
   if(!matched)result.needsReview.push('password')
   stage='requirements'
   const pending=await worker.requiredFields(page,draft,result.sponsorName)
+  const fullName=page.locator('input[name="fullName"]:visible')
+  const normalizeName=s=>s.trim().replace(/\s+/g,' ').toUpperCase()
+  if(await fullName.count()!==1||!normalizeName(draft.fullName)||normalizeName(await fullName.inputValue())!==normalizeName(draft.fullName))result.needsReview.push('fullName')
   const names={language:['lang','اللغة'],province:['region','المحافظة'],birth:['birth','تاريخ الميلاد'],gender:['gender','الجنس'],nationality:['nationality','الجنسية'],fullName:['fullName','الاسم الكامل'],'addressFull.address':['en','العنوان الإنجليزي'],'addressFull.city':['city','المدينة'],'addressFull.postCode':['zip','الرمز البريدي'],password:['password','كلمة المرور']}
   for(const issue of result.needsReview){
    const [key,label]=names[issue]||['','حقل يحتاج مراجعة']
