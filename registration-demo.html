@@ -148,7 +148,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <p data-stage></p><progress max="4" value="1"></progress>
 <form autocomplete="off">
 <section><h3>بيانات الرعاية</h3><p>تجربة دون حفظ. استخدم بيانات وهمية فقط.</p>
-<label>دولة التسجيل واستلام العمولات<input name="market" required maxlength="70" placeholder="اكتب اسم الدولة"></label>
+<label>دولة التسجيل واستلام العمولات<input list="countries" name="market" required maxlength="70" placeholder="اكتب اسم الدولة"></label>
 <label>رقم عضوية الراعي<input name="sponsorNo" dir="ltr" required inputmode="numeric" pattern="[0-9]{9}" title="أدخل 9 أرقام" maxlength="9"></label></section>
 <section hidden><h3>بيانات العضو الجديد</h3>
 <label>الاسم الكامل كما في الوثيقة<input name="fullName" required minlength="3" maxlength="140"></label>
@@ -175,7 +175,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div class="row"><small>رقم الراعي</small><bdi id="sponsorValue"></bdi></div>
 <div class="row"><small>رقم العضوية</small><bdi id="codeValue"></bdi></div>
 <div class="key"><small>كلمة مرور تجريبية</small><div class="row"><bdi id="secret"></bdi><button type="button" id="reveal" aria-controls="secret"></button></div></div></div>
-<p role="status"></p><details id="dataReview" open><summary>مراجعة بيانات التسجيل</summary><div data-summary></div></details></section>
+<p role="status"></p><p id="checkResult" hidden></p><details id="dataReview" open><summary>مراجعة بيانات التسجيل</summary><div data-summary></div></details></section>
 
 <footer><button type="button" data-back>السابق</button><button type="submit">التالي</button><button id="done" type="button" hidden>مسح وإنهاء</button></footer>
 </form></dialog></main><script>const $=s=>document.querySelector(s),d=$('dialog'),f=$('form'),a=f.elements,btn=$('[type=submit]'),done=$('#done'),back=$('[data-back]'),out=$('[role=status]'),sum=$('[data-summary]'),pages=[...f.querySelectorAll('section')]
@@ -313,6 +313,51 @@ $('#reveal').onclick=()=>{
  hideTimer=setTimeout(mask,10000)
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)mask()})
+// Use a detached browser form to test field mapping without a network submission.
+function fillProfile(form,values,key){
+ for(const [id,value] of Object.entries(values)){
+   const field=form.elements.namedItem(id)
+   if(!field)return false
+   field.value=value
+   if(field.value!==value)return false
+ }
+ const first=form.elements.namedItem('password'),repeat=form.elements.namedItem('confirmPassword')
+ if(!key||!first||!repeat||first===repeat)return false
+ first.value=key
+ repeat.value=key
+ return first.value===key&&repeat.value===first.value&&form.checkValidity()
+}
+function checkProfile(){
+ const regionNames=new Intl.DisplayNames(['en'],{type:'region'})
+ const countryName=raw=>{
+  const code=nations.get(norm(raw))
+  return code==='SY'?'SYRIAN ARAB REPUBLIC':code?regionNames.of(code).toUpperCase():raw
+ }
+ const values={
+  country:countryName(a.market.value),sponsorCode:a.sponsorNo.value,
+  fullName:a.fullName.value,gender:a.gender.value==='ذكر'?'Male':'Female',
+  birthDate:a.birth.value,identity:a.ic.value,nationality:a.nationality.value,
+  mobile:a.phone.value.replace(/[ ()-]/g,''),email:a.email.value,
+  language:a.lang.value==='العربية'?'Arabic':'English',
+  address:a.en.value,province:sy?a.province.value:a.region.value,city:a.city.value,postCode:a.zip.value
+ }
+ const local=document.createElement('form')
+ const schema={country:'text',sponsorCode:'text',fullName:'text',gender:'text',birthDate:'date',identity:'text',nationality:'text',mobile:'tel',email:'email',language:'text',password:'password',confirmPassword:'password',address:'text',province:'text',city:'text',postCode:'text'}
+ for(const [name,type] of Object.entries(schema)){
+  const el=document.createElement('input')
+  el.name=name;el.type=type;el.required=name!=='postCode';el.autocomplete='off'
+  if(type==='password')el.pattern='[A-Z]{3}[a-z]{3}[0-9]{3}'
+  if(name==='sponsorCode')el.pattern='[0-9]{9}'
+  local.append(el)
+ }
+ try{
+  const ok=fillProfile(local,values,ticket.key)
+  $('#checkResult').textContent=ok?'✓ تطابقت كلمتا المرور في نموذج الاختبار المحلي. لم تُرسل البيانات إلى DXN.':'تعذرت تعبئة النموذج التجريبي. راجع الحقول.'
+  $('#checkResult').hidden=false
+  btn.disabled=!ok
+  return ok
+ }finally{local.reset();local.replaceChildren()}
+}
 function drawTicket(){
  if(!ticket)ticket={ref:'T-'+crypto.randomUUID().slice(0,8).toUpperCase(),key:newPassword(),code:''}
  const values={ref:ticket.ref, applicant:a.fullName.value,mail:a.email.value,marketValue:a.market.value,sponsorValue:a.sponsorNo.value,codeValue:ticket.code||'بانتظار المحاكاة'}
@@ -328,9 +373,9 @@ function show(){
  $('progress').value=i+1;$('[data-stage]').textContent='الخطوة '+(i+1)+' من 4'
  btn.textContent=['التالي','التالي','تجهيز التذكرة','محاكاة التسجيل'][i]
  sum.textContent=i===3?[...f.querySelectorAll('label')].filter(l=>!l.hidden&&l.lastElementChild.value).map(l=>l.firstChild.textContent+' • '+l.lastElementChild.value).join('\n'):''
- out.textContent='';mask();if(i===3)drawTicket();d.scrollTop=0
+ out.textContent='';mask();if(i===3){drawTicket();checkProfile()}d.scrollTop=0
 }
-function reset(){ticket=null;mask();for(const id of ['ref','applicant','mail','marketValue','sponsorValue','codeValue'])$('#'+id).textContent=''
+function reset(){$('#checkResult').hidden=true;$('#checkResult').textContent='';ticket=null;mask();for(const id of ['ref','applicant','mail','marketValue','sponsorValue','codeValue'])$('#'+id).textContent=''
  f.reset();locate();i=0;for(let t of f.elements)t.setCustomValidity('');sum.textContent='';out.textContent='';country()}
 function openDxnDraft(){reset();show();d.showModal()}
 a.birth.max=new Date().toISOString().slice(0,10)
@@ -350,10 +395,10 @@ back.onclick=()=>{i--;show()}
 done.onclick=$('[data-close]').onclick=()=>d.close()
 d.onclose=reset;window.onpagehide=()=>{d.close();reset()}
 function finish(){
- if(!ticket||ticket.code)return
+ if(!ticket||ticket.code||!checkProfile())return
  ticket.code='DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase()
  drawTicket()
- 
+ $('#checkResult').hidden=true
  out.textContent='✓ اكتملت التجربة دون حفظ أو إنشاء عضوية حقيقية.';btn.hidden=back.hidden=true;done.hidden=false;d.scrollTop=Math.max(0,done.getBoundingClientRect().bottom-d.getBoundingClientRect().bottom+20+d.scrollTop)
 }
 f.onsubmit=async e=>{
