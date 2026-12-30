@@ -408,6 +408,7 @@
     indicator.textContent='✓ صندوق عضويات الوكيل متصل بالخزنة'
     if(!box.items.length)return
     const priv=await crypto.subtle.importKey('pkcs8',unb64(k.pkcs8),{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt'])
+    const photos=new Map()
     const batch=[]
     for(const r of box.items){
       const p=r.envelope
@@ -416,6 +417,11 @@
       const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(p.iv),additionalData:encoder.encode([k.id,r.id,r.member_no,r.sponsor_no].join(':'))},aes,unb64(p.data))
       const e=JSON.parse(decoder.decode(decoded))
       if(e.id!==r.id||e.code!==r.member_no||e.sponsorCode!==r.sponsor_no||!validPassword(e.password)||!validateName(e.name))throw Error('Invalid message')
+      if(e.registrationImage){
+        if(!imageAvailable(e))throw Error('Invalid image')
+        photos.set(e.id,e.registrationImage)
+        delete e.registrationImage
+      }
       batch.push(e)
     }
     ensure()
@@ -427,8 +433,17 @@
       }
     })
     ensure()
+    if(photos.size){
+      await refreshCloudImageIndex()
+      for(const [id,picture] of photos){
+        ensure()
+        if(!cloudImageRevisions.has(id))await saveCloudImage(id,picture)
+      }
+    }
+    ensure()
     await cloud('agent_ack',{ids:batch.map(e=>e.id)})
     indicator.textContent='✓ تمت مزامنة عضويات الوكيل مع الخزنة'
+    if(batch.length===5){ensure();await importAgentInbox()}
   }
   async function enter(nextVault,nextKey,nextSalt) {
     vault=nextVault;key=nextKey;salt=nextSalt;
@@ -852,6 +867,13 @@
       const meta=make('div','entry-meta');
       for(const [label,value] of [['رقم العضوية',e.code||'بانتظار الإصدار'],['الدولة',e.country||'—'],['البريد الإلكتروني',e.email||'—'],['اسم الراعي',e.sponsor||'—'],['رقم عضوية الراعي',e.sponsorCode||'—'],['أُضيف',dateText(e.createdAt)]]){
         const span=make('span','');span.append(make('b','',label+': '),document.createTextNode(value));meta.appendChild(span);
+      }
+      if(e.source==='agent'){
+        const activation=({active:'مفعّل',inactive:'غير مفعّل',pending:'بانتظار التحقق',unknown:'تعذّر التحقق'})[e.activationStatus]||'بانتظار التحقق'
+        for(const [label,value] of [['تاريخ الانضمام',e.joinDate],['تفعيل الحساب',activation]]){
+          if(!value)continue
+          const span=make('span','');span.append(make('b','',label+': '),document.createTextNode(value));meta.appendChild(span)
+        }
       }
       box.appendChild(meta);
       const actions=make('div','entry-actions');actions.appendChild(action('تعديل البيانات','plain',()=>edit(e.id)));actions.appendChild(action('تعديل كلمة مرور DXN','secondary',()=>editPassword(e.id)));
