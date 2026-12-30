@@ -437,7 +437,7 @@ function checkProfile(){
  }finally{local.reset();local.replaceChildren()}
 }
 function showActivation(el,state){
- el.textContent=({unissued:'لم تصدر عضوية حقيقية',demo:'تذكرة تجريبية بلا حساب',pending:'بانتظار التفعيل عبر البريد الإلكتروني',active:'مفعّل بتأكيد DXN',unknown:'تعذّر التحقق من التفعيل'})[state]||'تعذّر التحقق من التفعيل'
+ el.textContent=({unissued:'لم تصدر عضوية حقيقية',demo:'تذكرة تجريبية بلا حساب',pending:'بانتظار التحقق',inactive:'غير مفعّل • بانتظار التفعيل عبر البريد الإلكتروني',active:'مفعّل بتأكيد DXN',unknown:'تعذّر التحقق من التفعيل'})[state]||'تعذّر التحقق من التفعيل'
 }
 function drawTicket(){
  showActivation($('#activationTicket'),ticket?.code?.startsWith('DEMO-')?'demo':'unissued')
