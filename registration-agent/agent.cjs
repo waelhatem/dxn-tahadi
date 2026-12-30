@@ -353,39 +353,69 @@ async function inspectReview(page,draft,sponsorName,c){
  const {lines,labels}=snapshot
  const plain=x=>clean(x).replace(/\s*[,،]\s*/g,',')
  const number=x=>digits(x).replace(/[+\s()-]/g,'')
+ const birthKey=value=>{
+  const s=digits(clean(value)).replace(/[,./\s-]+/g,'-')
+  const m=s.match(/^(\d{4}|\d{1,2}|[A-Z]+)-(\d{1,2}|[A-Z]+)-(\d{4}|\d{1,2})$/)
+  if(!m)return null
+  let [,d,b,y]=m
+  if(d.length===4&&/^\d+$/.test(d))[d,y]=[y,d]
+  if(/^[A-Z]/.test(d))[d,b]=[b,d]
+  const names='JANUARY FEBRUARY MARCH APRIL MAY JUNE JULY AUGUST SEPTEMBER OCTOBER NOVEMBER DECEMBER'.split(' ')
+  if(/^[A-Z]/.test(b))b=String(names.findIndex(n=>n===b||n.slice(0,3)===b)+1)
+  else if(+b>12&&+d<=12)[b,d]=[d,b]
+  if(y.length!==4||!+b||+b>12||!+d||+d>31)return null
+  return [y,b.padStart(2,'0'),d.padStart(2,'0')].join('-')
+ }
+ const marketKey=s=>{
+  const key=plain(s)
+  return countries[key]||({IQ:'IRAQ',IRQ:'IRAQ','IRAQ (IQ)':'IRAQ','IQ - IRAQ':'IRAQ'})[key]||key
+ }
+ const addressKey=s=>plain(digits(s)).replace(/[,،\s]+/g,' ').trim()
  const entries=[
- ['market',/^country\b/i,draft.market],
+ ['market',/^(?:registration country|country of registration|register(?:ed)? country|country\s*\/\s*region|country(?!\s+(?:code|of|calling|prefix))|دولة التسجيل)(?=\s|[:：*]|$)/i,draft.market,marketKey],
  ['sponsorNo',/^sponsor (?:code|id)\b/i,draft.sponsorNo,number],
  ['sponsorName',/^sponsor name\b/i,sponsorName],
  ['fullName',/^full name\b/i,draft.fullName],
- ['birth',/^(?:birth date|date of birth)\b/i,draft.birth,x=>x.replace(/^(\d\d)[\/.-](\d\d)[\/.-](\d{4})$/,'$3-$2-$1')],
+ ['birth',/^(?:birth date|date of birth|dob)\b(?:\s*\([DMY/.-]+\))?/i,draft.birth,birthKey],
  ['gender',/^gender\b/i,({ذكر:'Male',أنثى:'Female'})[draft.gender]],
  ['nationality',/^nationality\b/i,nationalities[clean(draft.nationality)]||draft.nationality],
  ['ic',/^(?:IC\s*(?:No\.?)?\s*\/\s*Passport No\.?|Passport No\.?|IC No\.?)/i,c.ic],
  ['phone',/^mobile (?:number|no\.?)/i,c.phone,number],
  ['email',/^e-?mail(?: address)?\b/i,c.email],
- ['en',/^address(?: line 1)?\b(?!\s*(?:line|2|3))/i,draft.en],
+ ['en',/^(?:(?:residential|mailing|home|street|permanent|full|contact)\s+)?address(?:\s*(?:line\s*)?(?:1|one))?(?!\s*(?:line|[23]|information|details))(?=\s|[:：*]|$)/i,draft.en,addressKey],
  ['region',/^(?:state(?:\s*\/\s*province)?|province)\b/i,draft.reviewState],
  ['city',/^city(?:\s*\/\s*town)?\b/i,draft.city],
  ['zip',/^post(?:al)? code\b/i,draft.zip],
  ['lang',/^(?:preferred )?language\b/i,draft.lang]
  ]
- const checks={}
+ const checks={},reasons={}
  for(const [key,rx,expected,normalize=plain] of entries){
   if(!expected)continue
   const values=[]
   for(let i=0;i<lines.length;i++){
    if(!rx.test(lines[i]))continue
    const rest=lines[i].replace(rx,'').replace(/^\s*\*?\s*[:：]?\s*/,'')
-   const value=rest||lines[i+1]
+   let value=rest||lines[i+1]
+   if(value===':'||value==='：')value=lines[i+2]
+   if(key==='market'&&/^(?:code|of residence|of birth|calling code|of origin)\b/i.test(value))continue
+   if(key==='en'&&/^(?:address|address line 1|address 1|address information|address details)$/i.test(value))continue
+   if(key==='en'&&value&&value.endsWith(',')){
+    const tail=lines[i+(rest?1:2)]
+    if(tail&&!entries.some(([,r])=>r.test(tail)))value+=' '+tail
+   }
    if(!value||/^x{3,}/i.test(value)||entries.some(([,pattern])=>pattern.test(value)&&pattern!==rx)||/[*•…]/.test(value))continue
    values.push(normalize(value))
   }
   const unique=[...new Set(values)]
-  checks[key]=unique.length!==1?'unknown':unique[0]===normalize(expected)?'match':'different'
+  if(['market','en','birth'].includes(key)){
+   if(!unique.length)reasons[key]='unreadable'
+   else if(unique.length>1)reasons[key]='multiple'
+   else if(unique[0]===null)reasons[key]='format'
+  }
+  checks[key]=unique.length!==1||unique[0]===null?'unknown':unique[0]===normalize(expected)?'match':'different'
  }
  // Only return the short public declaration. Never include raw review rows or field values.
  const declaration=labels.length===1&&[draft.fullName,sponsorName,c.ic,c.email].filter(Boolean).every(v=>!plain(labels[0]).includes(plain(v)))&&!/password|passport|@|\d{5}|sponsor code/i.test(labels[0])?labels[0]:''
- return {stage:'review_reached',checks,declaration}
+ return {stage:'review_reached',checks,reasons,declaration}
 }
 module.exports={inspectReview,emailIssue,selectState,phoneIssue,contactFields,reviewOnly,selectNationality,openRegistration,readDraft,prepare,requiredFields,afterReview}
