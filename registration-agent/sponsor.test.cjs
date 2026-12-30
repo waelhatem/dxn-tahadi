@@ -97,6 +97,19 @@ require('node:test')('review compares labeled fields, excludes secrets, never pr
  assert.equal(result.declaration,'I agree to the terms')
  assert(!JSON.stringify(result).includes('@'))
  assert(!await p.locator('input').isChecked())
+ const run=async html=>{
+  await p.setContent('<main>'+html+'</main>')
+  return inspectReview(p,{market:'IRAQ',birth:'1990-05-15',en:'Street 15, House 24'},'',{})
+ }
+ for(const date of ['15 May 1990','May 15, 1990','15/5/1990','1990/05/15','١٥-٠٥-١٩٩٠']){
+  const report=await run('Country Code: +964<br>Country of Registration: Iraq<br>Address<br>Address 1<br>Street 15,<br>House 24<br>Address Line 2: -<br>Birth Date: '+date)
+  assert.deepEqual(report.checks,{market:'match',birth:'match',en:'match'})
+ }
+ const conflict=await run('Country: Jordan<br>Country: Iraq<br>Address: House 25<br>Birth Date: 16 May 1990')
+ assert.deepEqual(conflict.checks,{market:'unknown',birth:'different',en:'different'})
+ assert.equal(conflict.reasons.market,'multiple')
+ const absent=await run('Country of Residence: Iraq<br>Address Line 2: Street 15, House 24<br>Birth Date: unknown')
+ assert.deepEqual(absent.checks,{market:'unknown',birth:'unknown',en:'unknown'})
  assert.equal((await afterReview(p)).stage,'unconfirmed_after_review')
  await p.setContent('<button>Continue without purchase</button><button>Shop now</button>')
  assert.equal((await afterReview(p)).stage,'purchase_choice')
