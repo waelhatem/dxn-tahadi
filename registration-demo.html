@@ -17,8 +17,8 @@
 #dxnDraft [data-summary]{white-space:pre-wrap;overflow-wrap:anywhere;background:#eff8f5;padding:12px;line-height:2}
 @media(max-width:380px){#joinDXN small{display:none}}
 
-body{font:16px/1.65 system-ui;background:#edf6f2;color:#113e37;margin:0;padding:6vh 15px}main{margin:auto;max-width:520px;background:white;border-radius:24px;padding:24px}h1{font-size:25px;margin:12px 0}strong{color:#066456}button{font:inherit}#sample,#done{background:#fff2ce;color:#65450c;padding:12px;border:0;border-radius:12px;width:100%;cursor:pointer}#dxnDraft [role=status]:not(:empty){background:#d6fae9;padding:10px;color:#054b40;font-weight:bold}#dxnDraft header{font-size:17px}#dxnDraft p{margin:10px 0}h3{margin:6px 0}</style>
-<main><strong>مجتمع الصحة والثراء</strong> · تجربة معزولة<h1>جرّب تسجيل عضو جديد</h1>راجع الخطوات ببيانات وهمية جاهزة، أو ابدأ بنموذج فارغ. لا تُدخل بيانات حقيقية.<p><button id="sample">تجربة ببيانات جاهزة</button></p><button id="joinDXN" type="button" onclick="openDxnDraft(this)" aria-haspopup="dialog"><span aria-hidden="true">＋</span> تسجيل عضوية جديدة <small>ابدأ الآن ←</small></button>
+body{font:16px/1.65 system-ui;background:#edf6f2;color:#113e37;margin:0;padding:6vh 15px}main{margin:auto;max-width:520px;background:white;border-radius:24px;padding:24px}h1{font-size:25px;margin:12px 0}strong{color:#066456}button{font:inherit}#sample,#done{background:#fff2ce;color:#65450c;padding:12px;border:0;border-radius:12px;width:100%;cursor:pointer}#dxnDraft [role=status]:not(:empty){background:#d6fae9;padding:10px;color:#054b40;font-weight:bold}#dxnDraft header{font-size:17px}#dxnDraft p{margin:10px 0}h3{margin:6px 0}.shop{background:#e2f2ef;color:#164f49;border:1px solid #9ecac1;padding:10px;border-radius:12px;margin-bottom:6px;cursor:pointer}#dxnDraft label:has([required])::before{content:"* ";color:#be2435}#dxnDraft input[type=checkbox]{display:inline;width:auto}#dxnDraft [role=status]:not(:empty){white-space:pre-line}#dxnDraft button{padding:10px}</style>
+<main><strong>مجتمع الصحة والثراء</strong> · تجربة معزولة<h1>جرّب تسجيل عضو جديد</h1>راجع الخطوات ببيانات وهمية جاهزة، أو ابدأ بنموذج فارغ. لا تُدخل بيانات حقيقية.<p><button id="sample">تجربة سوريا</button></p><p><button class="shop" id="uae">تجربة الإمارات دون شراء</button> <button class="shop" id="jo">تجربة الأردن دون شراء</button></p><button id="joinDXN" type="button" onclick="openDxnDraft(this)" aria-haspopup="dialog"><span aria-hidden="true">＋</span> تسجيل عضوية جديدة <small>ابدأ الآن ←</small></button>
 <dialog id="dxnDraft" dir="rtl" aria-labelledby="draftTitle">
 <header><button type="button" aria-label="إغلاق ومسح المسودة" data-close>×</button><b id="draftTitle">تسجيل عضوية جديدة</b></header>
 <p data-stage></p><progress max="4" value="1"></progress>
@@ -30,54 +30,80 @@ body{font:16px/1.65 system-ui;background:#edf6f2;color:#113e37;margin:0;padding:
 <label>الاسم الكامل كما في الوثيقة<input name="fullName" required minlength="3" maxlength="140"></label>
 <label>تاريخ الميلاد<input name="birth" type="date" required></label>
 <label>الجنس<select name="gender" required><option value="">اختر</option><option>ذكر</option><option>أنثى</option></select></label>
-<label>الجنسية<input name="nationality" required maxlength="70"></label></section>
+<label>رقم الهوية أو جواز السفر التجريبي<input required name="ic" dir="ltr" maxlength="40" placeholder="TEST12345"></label><label>الجنسية<input name="nationality" required maxlength="70"></label></section>
 <section hidden><h3>الإقامة والتواصل</h3>
 <label>دولة الإقامة الفعلية<input name="residence" required maxlength="70"></label>
-<label>المدينة والعنوان<input name="address" required maxlength="220"></label>
+<label>المدينة<input name="city" required maxlength="90"></label>
+<label>المحافظة<select name="province" required></select></label>
+<label>المحافظة أو المقاطعة<input name="region" required maxlength="90"></label>
+<label>العنوان بالعربية أو الإنجليزية<input name="address" required maxlength="220" placeholder="الحي، الشارع، رقم المنزل"></label>
+<label>العنوان الإنجليزي للمراجعة<input name="en" required dir="ltr" maxlength="400"></label>
+<p>اقتراح محلي قابل للتصحيح. راجع تهجئة الأسماء قبل المتابعة.</p>
+<label>الرمز البريدي إن عُرف<input name="zip" dir="ltr" maxlength="16"></label>
 <label>الهاتف مع مفتاح الدولة<input name="phone" type="tel" dir="ltr" required maxlength="24" placeholder="+964…" title="أدخل مفتاح الدولة مع الرقم"></label>
-<label>البريد الإلكتروني للتفعيل<input name="email" type="email" dir="ltr" required maxlength="254"></label></section>
-<section hidden><h3>مراجعة مسودة التسجيل</h3><div data-summary></div><p role="status"></p></section>
-<p>نسخة تجريبية لجمع البيانات فقط. تُمسح المسودة عند الإغلاق ولا تُرسل إلى DXN.</p>
+<label>البريد الإلكتروني للتفعيل<input name="email" type="email" dir="ltr" required maxlength="254"></label><label>اللغة المفضلة<select required name="lang"><option>English</option><option>العربية</option></select></label></section>
+<section hidden><h3>مراجعة مسودة التسجيل</h3><div data-summary></div><p>المستفيد غير محدد. لا تُطلب كلمة مرور حقيقية في التجربة.</p><div><input type="checkbox" id="shopTest"> <span>محاكاة ظهور صفحة شراء بعد المراجعة</span></div><p role="status"></p></section>
+<p>النجمة الحمراء تعني أن الحقل مطلوب للمحاكاة. تُمسح المسودة عند الإغلاق ولا تُرسل إلى DXN.</p>
 <footer><button type="button" data-back>السابق</button><button type="submit">التالي</button><button id="done" type="button" hidden>مسح وإنهاء</button></footer>
-</form></dialog><small>لا حفظ للبيانات ولا اتصال بنظام DXN أو خزنة القائد.</small></main><script>function openDxnDraft(trigger){
- const d=trigger.nextElementSibling, f=d.querySelector('form'), pages=[...f.querySelectorAll('section')], back=d.querySelector('[data-back]'), summary=d.querySelector('[data-summary]'), status=d.querySelector('[role=status]');
- let step=0
- f.elements.birth.max=new Date().toLocaleDateString('sv-SE')
- function show(){
- pages.forEach((page,i)=>{page.hidden=i!==step;for(const el of page.querySelectorAll('input,select'))el.disabled=i!==step})
- back.hidden=!step
- d.querySelector('progress').value=step+1
- d.querySelector('[data-stage]').textContent='الخطوة '+(step+1)+' من 4'
- f.querySelector('[type=submit]').textContent=['التالي','التالي','مراجعة البيانات','محاكاة التسجيل'][step]
- status.textContent=''
- summary.textContent=step===3?[...f.querySelectorAll('label')].map(l=>l.firstChild.textContent+' • '+l.lastElementChild.value).join('\n'):''
- d.scrollTop=0
- pages[step].querySelector('input')?.focus({preventScroll:true})
- }
- f.oninput=({target:t})=>{
- if(['sponsorNo','phone'].includes(t.name))t.value=t.value.replace(/[٠-٩۰-۹]/g,n=>String(n.charCodeAt(0)%16))
- t.setCustomValidity('')
- }
- back.onclick=()=>{step--;show()}
- d.querySelector('[data-close]').onclick=()=>d.close()
- d.onclose=()=>{f.reset();for(const el of f.elements)el.setCustomValidity('');summary.textContent='';status.textContent=''}
- f.onsubmit=async e=>{
- e.preventDefault()
- if(step===3){
- status.textContent='✓ اكتملت المحاكاة • رقم افتراضي DEMO-001 • لم تُنشأ عضوية فعلية';back.hidden=true;f.querySelector('[type=submit]').hidden=true;document.querySelector('#done').hidden=false;return
- }
- for(const el of pages[step].querySelectorAll('input')){
- el.value=el.value.trim()
- if(el.name==='phone'&&!/^\+?[1-9]\d{6,14}$/.test(el.value.replace(/[\s()-]/g,'')))el.setCustomValidity('أدخل الهاتف مع مفتاح الدولة')
- if(!el.value||el.value.length<el.minLength)el.setCustomValidity('أكمل هذا الحقل')
- }
- if(f.reportValidity()){step++;show()}
- }
- f.querySelector('[type=submit]').hidden=false;document.querySelector('#done').hidden=true;d.showModal();show()
+</form></dialog><small>لا حفظ للبيانات ولا اتصال بنظام DXN أو خزنة القائد.</small></main><script>const $=s=>document.querySelector(s),d=$('dialog'),f=$('form'),a=f.elements,btn=$('[type=submit]'),done=$('#done'),back=$('[data-back]'),out=$('[role=status]'),sum=$('[data-summary]'),shop=$('#shopTest'),pages=[...f.querySelectorAll('section')]
+const provinces='Aleppo – حلب|Al-Hasakah – الحسكة|Damascus – دمشق|Daraa – درعا|Deir ez-Zor – دير الزور|Hama – حماة|Homs – حمص|Idlib – إدلب|Latakia – اللاذقية|Quneitra – القنيطرة|Raqqa – الرقة|Rural Damascus / Rif Dimashq – ريف دمشق|Sweida / As-Suwayda – السويداء|Tartus – طرطوس'.split('|')
+a.province.add(new Option('اختر المحافظة',''))
+provinces.forEach(p=>a.province.add(new Option(p,p)))
+const latin={دمشق:'Damascus',حلب:'Aleppo',عمان:'Amman',دبي:'Dubai',البصرة:'Basra',بغداد:'Baghdad',المزة:'Mezzeh',الجبيهة:'Al Jubaiha',البرشاء:'Al Barsha',حي:'District',شارع:'Street',منزل:'House',بناية:'Building',شقة:'Apartment',رقم:'No.',طريق:'Road',الاستقلال:'Independence',النصر:'Al Nasr',الثورة:'Al Thawra',الرئيسي:'Main',تجريبي:'Sample',عنوان:'Address'}
+provinces.forEach(p=>{let [en,ar]=p.split(' – ');latin[ar]=en.split(' / ')[0]})
+const alphabet='ءآأإابتثجحخدذرزسشصضطظعغفقكلمنهويةىؤئ'.split('')
+const sounds='-,A,A,I,a,b,t,th,j,h,kh,d,dh,r,z,s,sh,s,d,t,z,a,gh,f,q,k,l,m,n,h,w,y,a,a,u,i'.split(',')
+function convert(s){return s.replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16).replace(/،/g,',').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[ء-ي]+/g,w=>latin[w]||[...w].map(c=>sounds[alphabet.indexOf(c)]||'').join('').replace(/^./,c=>c.toUpperCase()))}
+let i=0,sy=false
+function country(){
+ let m=a.market.value.trim().toLowerCase()
+ sy=/^(سوريا|سورية|الجمهورية العربية السورية|syria|syrian arab republic)$/.test(m)
+ a.region.parentElement.hidden=sy;a.province.parentElement.hidden=!sy
+ shop.checked=/^(الإمارات|الامارات|الإمارات العربية المتحدة|الامارات العربية المتحدة|دبي|الأردن|الاردن|جوردان|jordan|uae|united arab emirates)$/.test(m)
 }
-
-const start=document.getElementById('joinDXN'),dialog=document.querySelector('dialog'),form=dialog.querySelector('form');
-document.getElementById('sample').onclick=()=>{start.click();Object.entries({market:'العراق',sponsorNo:'000000000',fullName:'عضو تجريبي افتراضي',birth:'1990-01-01',gender:'ذكر',nationality:'عراقية',residence:'العراق',address:'البصرة، عنوان تجريبي',phone:'+9640000000000',email:'demo@example.com'}).forEach(([k,v])=>form.elements[k].value=v)}
-document.getElementById('done').onclick=()=>dialog.close()
-window.onpagehide=()=>{form.reset();dialog.close();dialog.querySelector('[data-summary]').textContent=''}
-</script></html>
+function show(){
+ pages.forEach((p,k)=>{p.hidden=i!==k;for(let t of p.querySelectorAll('input,select'))t.disabled=k!==i||t.parentElement.hidden})
+ back.hidden=i===0;done.hidden=true;btn.hidden=false;shop.parentElement.hidden=false
+ $('progress').value=i+1;$('[data-stage]').textContent='الخطوة '+(i+1)+' من 4'
+ btn.textContent=['التالي','التالي','مراجعة البيانات','محاكاة التسجيل'][i]
+ sum.textContent=i===3?[...f.querySelectorAll('label')].filter(l=>!l.hidden&&l.lastElementChild.value).map(l=>l.firstChild.textContent+' • '+l.lastElementChild.value).join('\n'):''
+ out.textContent='';d.scrollTop=0
+}
+function reset(){f.reset();i=0;for(let t of f.elements)t.setCustomValidity('');sum.textContent='';out.textContent='';country()}
+function openDxnDraft(){reset();show();d.showModal()}
+a.birth.max=new Date().toISOString().slice(0,10)
+f.oninput=({target:t})=>{
+ t.setCustomValidity('')
+ if(['phone','sponsorNo','ic','zip'].includes(t.name))t.value=t.value.replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16)
+ if(t===a.market){country();a.region.value=a.province.value=''}
+ if(t===a.city||t===a.address){
+ a.en.value=convert([a.address.value,a.city.value].filter(Boolean).join(', '));a.en.setCustomValidity('')
+ if(sy&&t===a.city)a.province.value=provinces.find(p=>p.split(' – ')[1]===t.value.trim())||''
+ }
+}
+back.onclick=()=>{i--;show()}
+done.onclick=$('[data-close]').onclick=()=>d.close()
+d.onclose=reset;window.onpagehide=()=>{d.close();reset()}
+function finish(){
+ out.textContent=(shop.checked?'ظهرت صفحة شراء افتراضية\nاختار الوكيل «إكمال العضوية دون شراء»\n':'')+'✓ اكتملت المحاكاة • DEMO-001\nالمنتجات ٠ • المدفوع ٠ • لم تُنشأ عضوية حقيقية'
+ shop.parentElement.hidden=true;btn.hidden=back.hidden=true;done.hidden=false;d.scrollTop=d.scrollHeight
+}
+f.onsubmit=e=>{
+ e.preventDefault()
+ if(i===3){finish();return}
+ for(let t of pages[i].querySelectorAll('input:enabled')){
+ t.value=t.value.trim()
+ if(t.required&&(!t.value||t.value.length<t.minLength))t.setCustomValidity('أكمل الحقل')
+ if(t===a.phone&&!/^\+?[1-9]\d{6,14}$/.test(t.value.replace(/[\s()-]/g,'')))t.setCustomValidity('راجع مفتاح الدولة والرقم')
+ if(t===a.en&&(!/[a-z]/i.test(t.value)||/[\u0600-\u06ff]/.test(t.value)))t.setCustomValidity('راجع العنوان الإنجليزي')
+ }
+ if(f.reportValidity()){i++;show()}
+}
+function sample(m,c,r,street,code){
+ openDxnDraft()
+ Object.entries({market:m,sponsorNo:'000000000',fullName:'عضو تجريبي افتراضي',birth:'1990-01-01',gender:'ذكر',nationality:m,ic:'TEST12345',residence:m,city:c,address:street,phone:code+'000000000',email:'demo@example.com'}).forEach(([k,v])=>{a[k].value=v;a[k].dispatchEvent(new Event('input',{bubbles:true}))})
+ a.region.value=r
+}
+$('#sample').onclick=()=>sample('سوريا','دمشق','','المزة، شارع 5، منزل 12','+963')
+$('#uae').onclick=()=>sample('الإمارات','دبي','دبي','البرشاء، شارع 5، منزل 12','+971')
+$('#jo').onclick=()=>sample('الأردن','عمان','عمان','الجبيهة، شارع 5، منزل 12','+962')</script></html>
