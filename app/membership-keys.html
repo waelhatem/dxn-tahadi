@@ -144,7 +144,7 @@
     <div class="stats"><div class="stat"><b id="totalCount">0</b><span>أعضاء جدد في السجل المؤقت</span></div><div class="stat"><b id="pendingCount">0</b><span>بانتظار رقم العضوية</span></div><div class="stat"><b id="unlinkedCount">0</b><span>بانتظار الربط بالمجتمع</span></div></div>
     <div class="columns">
       <section class="card hidden" id="manualPanel">
-        <div class="section-head"><h2 id="formTitle">إضافة عضو جديد</h2><span class="tag gray">الأرقام الإنجليزية فقط</span></div>
+        <div class="section-head"><h2 id="formTitle">تعديل سجل العضو</h2><span class="tag gray">الأرقام الإنجليزية فقط</span></div>
         <form id="entryForm" autocomplete="off">
           <div class="grid2">
             <div class="field full photo-input-wrap">
@@ -171,7 +171,7 @@
         </form>
       </section>
       <section class="card records">
-        <div class="section-head"><h2>سجل العضويات المؤقت</h2><button type="button" class="btn plain" aria-controls="manualPanel" id="manualAdd">＋ إضافة يدوية</button><span class="tag amber">غير مزامن مع سجل DXN</span></div>
+        <div class="section-head"><h2>سجل العضويات المؤقت</h2><span class="tag amber">غير مزامن مع سجل DXN</span></div>
         <div class="searchbar"><label class="label" for="search">بحث باسم العضو أو رقم عضويته أو بريده الإلكتروني أو بيانات الراعي</label><input id="search" type="search" placeholder="اكتب أي اسم أو رقم عضوية للبحث..."><p class="muted" style="margin:7px 1px 0">يمكنك إرفاق صورة «تم التسجيل بنجاح» أثناء إضافة العضو أو من بطاقته لاحقاً؛ تُحفظ الصورة مشفّرة بصورة مستقلة حتى مع زيادة عدد الأعضاء.</p></div>
         <div id="recordsList" class="records-list" aria-live="polite"></div>
       </section>
@@ -521,17 +521,18 @@
   function validateName(name) { return name.length>=3 && name.length<=140; }
   const validCode = code => code==='' || /^[0-9]{5,15}$/.test(code);
   const validPassword = pass => /^[A-Za-z0-9]{9}$/.test(pass) && (pass.match(/[A-Z]/g)||[]).length===3 && (pass.match(/[a-z]/g)||[]).length===3 && (pass.match(/[0-9]/g)||[]).length===3;
-  function showManualPanel(){
-    $('manualAdd').classList.add('hidden');
+  function showManualPanel(){if(!editingId)return;
+    
     $('manualPanel').classList.remove('hidden');
     $('cancelEditBtn').classList.remove('hidden');
     $('cancelEditBtn').textContent='إلغاء';
     $('manualPanel').scrollIntoView({block:'start'});
   }
-  $('manualAdd').addEventListener('click',()=>{resetForm();showManualPanel();touch()});
-  function resetForm(){$('manualPanel').classList.add('hidden');$('manualAdd').classList.remove('hidden');resetOcrScan();editingId=null;pendingFormImage=null;$('entryForm').reset();$('newRegistrationImagePreview').classList.add('hidden');$('newRegistrationImagePreviewImg').removeAttribute('src');$('country').value='العراق';$('memberPassword').type='password';$('memberPassword').required=true;$('memberPasswordLabel').textContent='كلمة مرور حساب DXN *';$('passwordHelp').textContent='عند إضافة عضو: 9 خانات بالضبط، 3 أحرف إنجليزية كبيرة و3 صغيرة و3 أرقام. عند التعديل يمكنك إدخال كلمة مرور جديدة من 8 إلى 128 خانة، أو إبقاء المحفوظة كما هي.';$('formTitle').textContent='إضافة عضو جديد';$('saveEntryBtn').textContent='حفظ العضو مشفراً';$('cancelEditBtn').classList.add('hidden');}
+
+  function resetForm(){$('manualPanel').classList.add('hidden');resetOcrScan();editingId=null;pendingFormImage=null;$('entryForm').reset();$('newRegistrationImagePreview').classList.add('hidden');$('newRegistrationImagePreviewImg').removeAttribute('src');$('country').value='العراق';$('memberPassword').type='password';$('memberPassword').required=true;$('memberPasswordLabel').textContent='كلمة مرور حساب DXN *';$('passwordHelp').textContent='عند إضافة عضو: 9 خانات بالضبط، 3 أحرف إنجليزية كبيرة و3 صغيرة و3 أرقام. عند التعديل يمكنك إدخال كلمة مرور جديدة من 8 إلى 128 خانة، أو إبقاء المحفوظة كما هي.';$('formTitle').textContent='تعديل سجل العضو';$('saveEntryBtn').textContent='حفظ العضو مشفراً';$('cancelEditBtn').classList.add('hidden');}
   $('cancelEditBtn').addEventListener('click',resetForm);
   $('entryForm').addEventListener('submit',async event=>{
+    if(!editingId){event.preventDefault();return;}
     event.preventDefault();touch();
     if(ocrBusy){notify('انتظر اكتمال قراءة صورة DXN، أو احذف الصورة وأدخل البيانات يدوياً.',true);return;}
     if(ocrNeedsReview&&!$('vaultOcrReviewed').checked){notify('راجع البيانات المستخرجة من الصورة وحدد مربع التأكيد قبل الحفظ.',true);return;}
@@ -549,14 +550,14 @@
     if(status==='changed'&&password){notify('اترك كلمة المرور فارغة إذا لم تعد معروفة، أو أدخل كلمة جديدة من 8 إلى 128 خانة.',true);return;}
     if(code && vault.entries.some(e=>e.code===code&&e.id!==editingId)){notify('رقم العضوية مسجل بالفعل؛ لن ننشئ سجلاً مكرراً.',true);return;}
     const now=dateISO();
-    const targetId=editingId||uid();
+    const targetId=editingId;
     const photo=pendingFormImage;
     const button=$('saveEntryBtn');
     button.disabled=true;
     try{
       await commit(v=>{
-        if(editingId){const e=v.entries.find(x=>x.id===targetId);if(!e)throw Error('missing');Object.assign(e,{name,code,country,email,sponsor,sponsorCode,password,status,updatedAt:now});}
-        else{v.entries.push({id:targetId,name,code,country,email,sponsor,sponsorCode,password,status,createdAt:now,updatedAt:now});}
+        {const e=v.entries.find(x=>x.id===targetId);if(!e)throw Error('missing');Object.assign(e,{name,code,country,email,sponsor,sponsorCode,password,status,updatedAt:now});}
+
       });
       if(photo){
         try{
@@ -566,7 +567,7 @@
           notify('حُفظ العضو بنجاح، لكن تعذر إرفاق الصورة: '+imageError.message+'. يمكنك إضافتها من بطاقة العضو.',true);
         }
       }else{
-        notify(editingId?'تم تحديث العضو مشفراً على الخادم.':'تم حفظ العضو الجديد مشفراً على الخادم.');
+        notify('تم تحديث العضو مشفراً على الخادم.');
       }
       resetForm();
     }catch(e){notify('لم يُحفظ التعديل على الخادم: '+e.message,true);}
