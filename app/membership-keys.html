@@ -134,7 +134,7 @@
     </div>
   </section>
 
-  <section id="app" class="hidden">
+  <section id="app" class="hidden"><p hidden role="status" id="agentInboxStatus" style="padding:12px;border-radius:12px;background:#e6f6ef;color:#095344;font-weight:bold"></p>
     <div class="topbar">
       <span class="tag green">● إدارة القائد · الخزنة مفتوحة</span>
       <div class="buttons"><button class="btn secondary" id="backupBtn" type="button">⬇ حفظ نسخة احتياطية مشفرة</button><button class="btn plain" id="mergeBtn" type="button">↺ دمج نسخة احتياطية</button><button class="btn plain" id="csvBtn" type="button">تصدير أسماء وأرقام فقط</button><button class="btn danger" id="lockBtn" type="button">قفل</button></div>
@@ -382,6 +382,9 @@
     const ensure=()=>{if(!sessionKey||sessionKey!==key||!vault)throw Error('Locked')}
     const box=await cloud('agent_pending')
     if(!box.enabled)return
+    const indicator=document.getElementById('agentInboxStatus')
+    indicator.hidden=false
+    indicator.textContent='جارٍ ربط صندوق عضويات الوكيل…'
     ensure()
     if(!vault.agentKey){
       if(box.kid)throw Error('Key mismatch')
@@ -392,8 +395,16 @@
     }
     ensure()
     const k=vault.agentKey
-    if(!box.kid)return cloud('agent_key',{id:k.id,spki:k.spki})
+    if(!box.kid){
+      await cloud('agent_key',{id:k.id,spki:k.spki})
+      ensure()
+      const check=await cloud('agent_pending')
+      if(check.kid!==k.id)throw Error('Key not registered')
+      indicator.textContent='✓ تم ربط صندوق عضويات الوكيل بالخزنة'
+      return
+    }
     if(box.kid!==k.id)throw Error('Unexpected key')
+    indicator.textContent='✓ صندوق عضويات الوكيل متصل بالخزنة'
     if(!box.items.length)return
     const priv=await crypto.subtle.importKey('pkcs8',unb64(k.pkcs8),{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt'])
     const batch=[]
@@ -416,6 +427,7 @@
     })
     ensure()
     await cloud('agent_ack',{ids:batch.map(e=>e.id)})
+    indicator.textContent='✓ تمت مزامنة عضويات الوكيل مع الخزنة'
   }
   async function enter(nextVault,nextKey,nextSalt) {
     vault=nextVault;key=nextKey;salt=nextSalt;
@@ -423,7 +435,8 @@
     $('locked').classList.add('hidden');$('app').classList.remove('hidden');
     resetForm();refreshBackupFlag();render();touch();
     notify('تم فتح الخزنة بنجاح.');
-    try{await importAgentInbox()}catch{syncLabel('تعذرت مزامنة عضويات الوكيل. ستُعاد المحاولة عند فتح الخزنة.',true)}
+    $('agentInboxStatus').hidden=true
+    try{await importAgentInbox()}catch{$('agentInboxStatus').hidden=true;syncLabel('تعذرت مزامنة عضويات الوكيل. ستُعاد المحاولة عند فتح الخزنة.',true)}
     try{await refreshCloudImageIndex();}
     catch{syncLabel('تعذر تحميل فهرس الصور. أعد المحاولة عند استقرار الاتصال.',true);}
   }
