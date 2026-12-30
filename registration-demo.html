@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';script-src 'unsafe-inline';form-action 'none';base-uri 'none'"><title>تجربة تسجيل العضوية</title><style>#joinDXN,#dxnDraft button{font-family:inherit;cursor:pointer;border:0;color:white;background:#066456;border-radius:13px;padding:12px 18px}
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://photon.komoot.io; style-src 'unsafe-inline';script-src 'unsafe-inline';form-action 'none';base-uri 'none'"><title>تجربة تسجيل العضوية</title><style>#joinDXN,#dxnDraft button{font-family:inherit;cursor:pointer;border:0;color:white;background:#066456;border-radius:13px;padding:12px 18px}
 #joinDXN{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 16px;background:linear-gradient(110deg,#063f42,#08765d);font-size:clamp(15px,4vw,19px);font-weight:800;box-shadow:0 5px 14px #065f4626}
 #joinDXN span{background:#ffe3a2;color:#114338;border-radius:50%;font-size:22px;line-height:32px;width:32px}
 #joinDXN small{margin-inline-start:auto;color:#ffe3a2;font-size:13px}
@@ -18,7 +18,7 @@
 @media(max-width:380px){#joinDXN small{display:none}}
 
 body{font:16px/1.65 system-ui;background:#edf6f2;color:#113e37;margin:0;padding:6vh 15px}main{margin:auto;max-width:520px;background:white;border-radius:24px;padding:24px}h1{font-size:25px;margin:12px 0}strong{color:#066456}button{font:inherit}#sample,#done{background:#fff2ce;color:#65450c;padding:12px;border:0;border-radius:12px;width:100%;cursor:pointer}#dxnDraft [role=status]:not(:empty){background:#d6fae9;padding:10px;color:#054b40;font-weight:bold}#dxnDraft header{font-size:17px}#dxnDraft p{margin:10px 0}h3{margin:6px 0}.shop{background:#e2f2ef;color:#164f49;border:1px solid #9ecac1;padding:10px;border-radius:12px;margin-bottom:6px;cursor:pointer}#dxnDraft label:has([required])::before{content:"* ";color:#be2435}#dxnDraft input[type=checkbox]{display:inline;width:auto}#dxnDraft [role=status]:not(:empty){white-space:pre-line}#dxnDraft button{padding:10px}</style>
-<main><strong>مجتمع الصحة والثراء</strong> · تجربة معزولة<h1>جرّب تسجيل عضو جديد</h1>راجع الخطوات ببيانات وهمية جاهزة، أو ابدأ بنموذج فارغ. لا تُدخل بيانات حقيقية.<p><button class="shop" id="zub">تجربة الزبير</button> <button id="sample">تجربة سوريا</button></p><p><button class="shop" id="uae">تجربة الإمارات دون شراء</button> <button class="shop" id="jo">تجربة الأردن دون شراء</button></p><button id="joinDXN" type="button" onclick="openDxnDraft(this)" aria-haspopup="dialog"><span aria-hidden="true">＋</span> تسجيل عضوية جديدة <small>ابدأ الآن ←</small></button>
+<main><strong>مجتمع الصحة والثراء</strong> · تجربة دون تسجيل<h1>جرّب تسجيل عضو جديد</h1>راجع الخطوات ببيانات وهمية جاهزة، أو ابدأ بنموذج فارغ. لا تُدخل بيانات حقيقية.<p><button class="shop" id="zub">تجربة الزبير</button> <button id="sample">تجربة سوريا</button></p><p><button class="shop" id="uae">تجربة الإمارات دون شراء</button> <button class="shop" id="jo">تجربة الأردن دون شراء</button></p><button id="joinDXN" type="button" onclick="openDxnDraft(this)" aria-haspopup="dialog"><span aria-hidden="true">＋</span> تسجيل عضوية جديدة <small>ابدأ الآن ←</small></button>
 <dialog id="dxnDraft" dir="rtl" aria-labelledby="draftTitle">
 <header><button type="button" aria-label="إغلاق ومسح المسودة" data-close>×</button><b id="draftTitle">تسجيل عضوية جديدة</b></header>
 <p data-stage></p><progress max="4" value="1"></progress>
@@ -32,8 +32,8 @@ body{font:16px/1.65 system-ui;background:#edf6f2;color:#113e37;margin:0;padding:
 <label>الجنس<select name="gender" required><option value="">اختر</option><option>ذكر</option><option>أنثى</option></select></label>
 <label>رقم الهوية أو جواز السفر التجريبي<input required name="ic" dir="ltr" maxlength="40" placeholder="TEST12345"></label><label>الجنسية<input name="nationality" required maxlength="70"></label></section>
 <section hidden><h3>الإقامة والتواصل</h3>
-<label>دولة الإقامة الفعلية<input name="residence" required maxlength="70"></label>
-<label>المدينة<input name="city" required maxlength="90"></label>
+<label>دولة الإقامة الفعلية<input name="residence" list="countries" required maxlength="70"></label>
+<datalist id="countries"></datalist><label>المدينة<input name="city" required maxlength="90"></label>
 <label>المحافظة<select name="province" required></select></label>
 <label>المحافظة أو المقاطعة<input name="region" required maxlength="90"></label>
 <label>المنطقة أو مكتب البريد<input name="area" list="offices" maxlength="100" placeholder="مثلاً الزبير أو خور الزبير"></label><datalist id="offices"></datalist><label>العنوان بالعربية أو الإنجليزية<input name="address" required maxlength="220" placeholder="الحي، الشارع، رقم المنزل"></label>
@@ -41,7 +41,7 @@ body{font:16px/1.65 system-ui;background:#edf6f2;color:#113e37;margin:0;padding:
 <p>اقتراح محلي قابل للتصحيح. راجع تهجئة الأسماء قبل المتابعة.</p>
 <label>الرمز البريدي<input name="zip" dir="ltr" maxlength="16" placeholder="إن كان معروفاً"></label>
 <div><input type="checkbox" id="noPost"> <span>الدولة لا تستخدم رمزاً بريدياً</span></div>
-<p id="postHint">إذا كنت لا تعرف الرمز فاترك الحقل فارغاً.</p>
+<p>عند الضغط على «بحث» تُرسل فقط دولة الإقامة والمحافظة والمدينة والمنطقة إلى Photon. لا تكتب بيانات شخصية في هذه الحقول.</p><button type="button" id="lookup">بحث عن رمز المنطقة</button><div id="choices"></div><small>© <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">OpenStreetMap contributors</a></small><p id="postHint" aria-live="polite">إذا كنت لا تعرف الرمز فاترك الحقل فارغاً.</p>
 <label>الهاتف مع مفتاح الدولة<input name="phone" type="tel" dir="ltr" required maxlength="24" placeholder="+964…" title="أدخل مفتاح الدولة مع الرقم"></label>
 <label>البريد الإلكتروني للتفعيل<input name="email" type="email" dir="ltr" required maxlength="254"></label><label>اللغة المفضلة<select required name="lang"><option>English</option><option>العربية</option></select></label></section>
 <section hidden><h3>مراجعة مسودة التسجيل</h3><div data-summary></div><p>المستفيد غير محدد. لا تُطلب كلمة مرور حقيقية في التجربة.</p><div><input type="checkbox" id="shopTest"> <span>محاكاة ظهور صفحة شراء بعد المراجعة</span></div><p role="status"></p></section>
@@ -67,12 +67,72 @@ function setZip(mode){
  if(mode!=='on')oldZip=''
  $('#postHint').textContent=noPost.checked?'أُدخلت خمسة أصفار تلقائياً.':'إذا كنت لا تعرف الرمز فاترك الحقل فارغاً.'
 }
-noPost.onchange=()=>setZip(noPost.checked?'on':'off')
+noPost.onchange=()=>{cancelLookup();setZip(noPost.checked?'on':'off')}
 
 // Five-digit office directory, https://post.iq/?page=15
 const offices={"بغداد":[["بغداد","10001"],["الصالحية","10002"],["حيفا","10003"],["حي عدن","10005"],["الكاظمية","10006"],["طب الكاظمية","10007"],["النور","10008"],["الحرية","10009"],["السلام","10010"],["اليرموك","10015"],["العامل","10016"],["البياع","10017"],["الانتصار","10019"],["الجهاد","10021"],["الدورة","10022"],["مطار بغداد","10023"],["الرشيد","10044"],["الرصافة","10045"],["المصارف","10046"],["باب معظم","10047"],["الاقصى","10048"],["المجمع الطبي","10049"],["المجمع الطلابي","10050"],["المستنصرية","10052"],["الاعظمية","10053"],["سبع ابكار","10054"],["الشعب","10055"],["حمورابي","10056"],["14 تموز","10057"],["الفداء","10058"],["مدينة الصدر","10059"],["الخنساء","10060"],["البلديات","10061"],["بغداد الجديدة","10062"],["الضباط","10063"],["فلسطين","10064"],["المجمع التربوي","10065"],["كلية المنصور الجامعة","10067"],["العلوية","10068"],["الجادرية","10070"],["جامعة بغداد","10071"],["جامعة النهرين","10072"],["الزعفرانية","10074"],["الوحدة","10075"],["المدائن","10076"],["ناحية الرشيد","10077"],["اليوسفية","10078"],["المحمودية","10079"],["اللطيفية","10080"],["ابو غريب","10081"],["النصر والسلام","10082"],["الجوادين","10083"],["الطارمية","10084"],["الراشدية","10085"],["مجمع الكرخ","10090"],["بسماية","10091"],["ابو دشير","10092"],["حي العدل","10093"],["ابو نؤاس","10094"],["الامين","10095"],["وزارة النقل","10096"],["حي الجامعة","10097"],["المحطة","10098"]],"واسط":[["الكوت","52001"],["الصويرة","52002"],["الزبيدية","52003"],["بدرة","52004"],["العزيزية","52005"],["العروبة","52006"],["الاحرار","52007"],["شيخ سعد","52008"],["الموفقية","52009"],["النعمانية","52010"],["الحي","52011"],["جصان","52012"],["تاج الدين","52013"]],"القادسية":[["مدينة الديوانية","58001"],["جامعة القادسية","58002"],["الحمزة","58003"],["عفك","58004"],["النافية","58005"],["الشامية","58006"],["الدغارة","58007"],["غماس","58008"],["المهناوية","58009"],["الصلاحية","58010"],["سومر","58011"],["السنية","58013"],["الشافعية","58014"],["السدير","58015"],["نفر","58016"],["الصمود","58017"],["التحدي","58018"],["البدير","58019"],["ابن رشد","58020"]],"نينوى":[["الموصل","41001"],["جامعة الموصل","41002"],["الزهور","41003"],["بلاط الشهداء","41004"],["الشورة","41005"],["الحمدانية","41006"],["ابي تمام","41007"],["القيارة","41008"],["حمام العليل","41009"],["تلسقف","41010"],["الشيخان","41011"],["تلكيف","41012"],["بعشيقة","41013"],["زمار","41014"],["سنجار","41015"],["تلعفر","41016"],["مخمور","41017"],["اثار نينوى","41018"],["برطلة","41019"],["القوش","41020"],["الحضر","41022"],["ربيعة","41025"],["فايدة","41026"]],"البصرة":[["العشار","61001"],["مدينة البصرة","61002"],["القبلة","61003"],["جامعة البصرة","61004"],["صفوان","61005"],["الزبير","61006"],["ابو الخصيب","61007"],["المدينة","61008"],["الهارثة","61009"],["الفاو","61010"],["ام قصر","61011"],["حطين","61013"],["شط العرب","61014"],["القرنة","61016"],["عزالدين سليم","61012"],["حي الحسين","61018"],["الجمهورية","61019"],["الدير","61020"],["حمدان","61022"],["خور الزبير","61025"],["الامام الصادق","61017"],["الميثاق","61029"]],"الانبار":[["الرمادي","31001"],["الفلوجة","31002"],["القائم","31003"],["حديثة","31004"],["عنة","31005"],["راوة","31006"],["هيت","31007"],["الحبانية","31008"],["الخالدية","31010"],["الرطبة","31011"],["عامرية","31012"],["الكرمة","31013"],["البغدادي","31014"],["كبيسة","31018"],["الرحالية","31019"],["الصقلاوية","31020"]],"النجف":[["النجف","54001"],["العباسية","54002"],["الكوفة","54003"],["المناذرة","54005"],["المشخاب","54006"],["الحيرة","54007"],["بحر النجف","54008"],["السبطين","54009"],["ذات الصواري","54010"]],"كركوك":[["كركوك","36001"],["الرياض","36002"],["ليلان ( قره حسن )","36003"],["خالد","36004"],["تازة خرماتو","36006"],["الحويجة","36007"],["داقوق","36008"],["الزاب","36009"],["دبس","36010"],["العباسي","36011"],["الحي الصناعي","36012"],["الحي الواسطي","36013"],["الحي العسكري","36014"],["التون كوبري","36015"],["شوان","36016"]],"كربلاء":[["كربلاء","56001"],["الهندية","56002"],["الحسينية","56003"],["عين تمر","56004"],["الحر","56005"]],"المثنى":[["السماوة","66001"],["الرميثة","66002"],["الخضر","66003"]],"بابل":[["الحلة","51001"],["جامعة بابل","51002"],["المهندسين","51003"],["عشتار","51004"],["الامام","51005"],["المسيب","51006"],["الاسكندرية","51007"],["المحاويل","51008"],["المشروع","51009"],["سدة الهندية","51010"],["الكفل","51011"],["الهاشمية","51012"],["القاسم","51013"],["الشوملي","51014"],["ابي غرق","51015"],["المدحتية","51016"],["النيل","51017"],["الطليعة","51018"],["الابراهيمية","51019"],["نبوخذ نصر","51020"]],"ديالى":[["بعقوبة","32001"],["المنصورية","32002"],["المقدادية","32003"],["بلدروز","32005"],["الخالص","32006"],["خانقين","32007"],["جلولاء","32008"],["مندلي","32009"],["قرة تبة","32010"],["كنعان","32011"],["هبهب","32012"],["قزانية","32013"],["ابو صيدا","32014"],["السعدية","32015"],["بني سعد","32016"],["الوجيهية","32017"],["السراي","32018"],["المنذرية","32019"],["بعقوبة الجديدة","32020"],["جامعة ديالى","32021"]],"صلاح الدين":[["تكريت","34001"],["الدور","34002"],["سعد","34003"],["سلمان باك","34004"],["الشرقاط","34005"],["الدجيل","34006"],["بيجي","34007"],["الصينية","34008"],["طوز","34009"],["سامراء","34010"],["بلد","34011"],["الاسحاقي","34012"],["الضلوعية","34013"],["امرلي","34014"],["الجامعة","34015"],["يثرب","34016"],["العلم","34017"]],"ميسان":[["العمارة","62001"],["علي الشرقي","62002"],["علي الغربي","62003"],["كميت","62004"],["المشرح","62005"],["الميمونة","62006"],["المجر الكبير","62007"],["قلعة صالح","62008"],["الكحلاء","62009"],["العزيز","62010"],["الاسكان","62011"],["الرافدين","62012"]],"ذي قار":[["الناصرية","64001"],["الغراف","64002"],["القلعة","64003"],["النصر","64004"],["الرفاعي","64005"],["الفجر","64006"],["الشطرة","64007"],["الاصلاح","64008"],["كرمة بني سعد","64009"],["الفضيلية","60010"],["البطحاء","60011"],["الدواية","60012"],["الحمارالمنار","60013"],["الفهود","60014"],["الجبايش","60015"],["سوق الشيوخ","60016"],["اور","60017"]]}
 function norm(x){return x.toLowerCase().replace(/[ًٌٍَُِّْـ]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().replace(/^(محافظه|قضاء|ناحيه|منطقه|مكتب بريد)\s+/,'').replace(/[\s-]+/g,'')}
+
+const nations=new Map(),countryList=$('#countries')
+const iso='AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW XK'.split(' ')
+for(const locale of ['ar','en']){
+ const names=new Intl.DisplayNames([locale],{type:'region'})
+ for(const code of iso){
+ const name=names.of(code)
+ nations.set(norm(name),code);nations.set(norm(code),code)
+ if(locale==='ar')countryList.add?countryList.add(new Option(name,name)):countryList.append(new Option(name,name))
+ }}
+for(const [code,aliases] of Object.entries({IQ:['عراق'],SY:['سورية','سوريا','الجمهورية العربية السورية','Syrian Arab Republic'],PS:['فلسطين','الأراضي الفلسطينية المحتلة','Palestine'],AE:['الإمارات','UAE','الامارات العربية المتحدة'],SA:['المملكة العربية السعودية'],GB:['UK','بريطانيا'],US:['USA','أمريكا','الولايات المتحدة الأمريكية'],TR:['Turkey','تركيا'],EG:['جمهورية مصر العربية']}))for(const x of aliases)nations.set(norm(x),code)
+const nation=()=>nations.get(norm(a.residence.value))
+let pending,seq=0
+const hint=$('#postHint'),lookup=$('#lookup'),choices=$('#choices')
+function cancelLookup(){
+ seq++;pending?.abort();pending=null;lookup.disabled=false;choices.replaceChildren()
+}
+async function searchZip(){
+ cancelLookup()
+ const code=nation(),city=a.city.value.trim(),area=a.area.value.trim(),region=sy?a.province.value.split(' – ').pop():a.region.value.trim()
+ if(!code||!city||!region){hint.textContent='حدّد دولة الإقامة من القائمة وأكمل المحافظة والمدينة.';return}
+ if(noPost.checked||a.zip.value){hint.textContent='امسح الرمز الحالي أولاً إذا أردت إعادة البحث.';return}
+ const parts=[...new Set([area,city,region].filter(Boolean))]
+ if(parts.some(x=>/[@\n:\/]/.test(x))){hint.textContent='استخدم أسماء المناطق فقط.';return}
+ const id=seq,ctrl=new AbortController();pending=ctrl;lookup.disabled=true
+ const timer=setTimeout(()=>ctrl.abort(),10000)
+ hint.textContent='جارٍ البحث عن رمز المنطقة…'
+ try{
+ const q=new URLSearchParams({q:parts.join(', '),countrycode:code,limit:'25',lang:/[\u0600-\u06ff]/.test(parts.join(''))?'ar':'en'})
+ const resp=await fetch('https://photon.komoot.io/api/?'+q,{credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal})
+ if(!resp.ok)throw Error()
+ const results=await resp.json()
+ if(id!==seq)return
+ const exact=new Set(),possible=new Set()
+ const same=(x,y)=>!!x&&!!y&&norm(x)===norm(y)
+ for(const {properties:p} of results.features){
+ if(p?.countrycode?.toUpperCase()!==code)continue
+ const zip=String(p.postcode||'').trim()
+ if(!/^[\p{L}\p{N}][\p{L}\p{N} -]{1,15}$/u.test(zip)||/^0+$/.test(zip))continue
+ const place=['city','town','village','municipality','district','suburb','neighbourhood','locality','quarter','borough'].includes(p.type)||p.osm_key==='place'||p.osm_key==='boundary'
+ if(![p.state,p.county,p.city,p.region].some(v=>same(v,region)))continue
+ if(![p.city,p.town,p.village,p.locality,p.municipality,place?p.name:''].some(v=>same(v,city)))continue
+ if(area&&![p.district,p.locality,p.suburb,p.neighbourhood,p.city,place?p.name:''].some(v=>same(v,area)))continue
+ possible.add(zip)
+ if(place&&same(p.name,area||city))exact.add(zip)
+ }
+ if(exact.size===1&&possible.size===1&&results.features.length<25){
+ a.zip.value=[...exact][0];hint.textContent='رمز مقترح من تطابق المنطقة. تحقّق منه قبل اعتماده.'
+ }else{
+ hint.textContent=possible.size?'تحقق من رمز حيّك قبل اختيار أحد المقترحات، أو حدّد المنطقة بدقة أكبر.':'لم نجد رمزاً مطابقاً. راجع المدينة والمنطقة أو أدخل الرمز يدوياً.'
+ for(const z of possible){
+ const b=document.createElement('button');b.type='button';b.textContent=z;b.dir='ltr';b.onclick=()=>{a.zip.value=z;cancelLookup();hint.textContent='اخترت الرمز يدوياً.'};choices.append(b)
+ }
+ }
+ }catch{if(id===seq)hint.textContent='تعذر الاتصال بدليل المناطق. أعد المحاولة أو أدخل الرمز يدوياً.'}
+ finally{clearTimeout(timer);if(id===seq){pending=null;lookup.disabled=false}}
+}
+lookup.onclick=searchZip
+
 function locate(){
+ cancelLookup()
  setZip('reset')
  const iraq=['العراق','عراق','iraq','iq'].includes(norm(a.residence.value))
  noPost.parentElement.hidden=iraq
@@ -93,11 +153,12 @@ function locate(){
 }
 function country(){
  let m=a.market.value.trim().toLowerCase()
- sy=/^(سوريا|سورية|الجمهورية العربية السورية|syria|syrian arab republic)$/.test(m)
+ sy=nation()==='SY'
  a.region.parentElement.hidden=sy;a.province.parentElement.hidden=!sy
  shop.checked=/^(الإمارات|الامارات|الإمارات العربية المتحدة|الامارات العربية المتحدة|دبي|الأردن|الاردن|جوردان|jordan|uae|united arab emirates)$/.test(m)
 }
 function show(){
+ cancelLookup()
  pages.forEach((p,k)=>{p.hidden=i!==k;for(let t of p.querySelectorAll('input,select'))t.disabled=k!==i||t.parentElement.hidden})
  back.hidden=i===0;done.hidden=true;btn.hidden=false;shop.parentElement.hidden=false
  $('progress').value=i+1;$('[data-stage]').textContent='الخطوة '+(i+1)+' من 4'
@@ -111,8 +172,8 @@ a.birth.max=new Date().toISOString().slice(0,10)
 f.oninput=({target:t})=>{
  t.setCustomValidity('')
  if(['phone','sponsorNo','ic','zip'].includes(t.name))t.value=t.value.replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16)
- if(t===a.zip)$("#postHint").textContent="رمز مدخل يدوياً"
- if(t===a.market){country();a.region.value=a.province.value=''}
+ if(t===a.zip){cancelLookup();hint.textContent=t.value?"رمز مدخل يدوياً":"اضغط بحث للعثور على رمز المنطقة."}
+ if(t===a.market||t===a.residence)country();if(t===a.residence){a.region.value=a.province.value=''}
  if(['market','residence','region','province','city','area','address'].includes(t.name))locate()
  if(t===a.city||t===a.address||t===a.area){
  a.en.value=convert([a.address.value,a.area.value===a.city.value?"":a.area.value,a.city.value].filter(Boolean).join(', '));a.en.setCustomValidity('')
@@ -135,7 +196,7 @@ f.onsubmit=e=>{
  if(t===a.phone&&!/^\+?[1-9]\d{6,14}$/.test(t.value.replace(/[\s()-]/g,'')))t.setCustomValidity('راجع مفتاح الدولة والرقم')
  if(t===a.en&&(!/[a-z]/i.test(t.value)||/[\u0600-\u06ff]/.test(t.value)))t.setCustomValidity('راجع العنوان الإنجليزي')
  }
- if(f.reportValidity()){i++;show()}
+ if(pending){hint.textContent="انتظر انتهاء البحث أو أدخل الرمز يدوياً.";return}if(f.reportValidity()){i++;show()}
 }
 function sample(m,c,r,street,code){
  openDxnDraft()
