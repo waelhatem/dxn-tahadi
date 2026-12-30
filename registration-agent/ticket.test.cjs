@@ -12,3 +12,11 @@ assert.equal(row.password,a.v);assert.equal(a.v,b.v);assert.match(a.v,/^[A-Z]{3}
 assert.equal(row,t.record(receipt));assert.throws(()=>t.record({...receipt,code:'333333333'}))
 assert.equal(JSON.stringify(t),'{}')
 })()
+const status=require('./ticket.cjs').activationStatus
+const row={id:'t',code:'123456789'}
+assert.equal(status(null),'unissued')
+assert.equal(status(row),'pending')
+const event={ticketId:'t',code:row.code}
+assert.equal(status(row,event),'unknown')
+assert.equal(status(row,{...event,confirmation:'explicit_active'}),'active')
+assert.equal(status(row,{...event,confirmation:'explicit_active',ticketId:'other'}),'unknown')
