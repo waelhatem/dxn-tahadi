@@ -43,8 +43,23 @@ module.exports=async(req,res)=>{
    await retail.waitFor({state:'hidden',timeout:4000})
   }
   stage='intro_click'
-  await enter.click({trial:probe,timeout:14000})
-  if(probe)return res.json({stage:'intro_clickable',dismissed})
+  await enter.click({trial:probe&&req.query.field!=="nationality",timeout:14000})
+  if(probe&&req.query.field==='nationality'){
+ stage='country'
+ await page.getByText('-- Select Country --',{exact:true}).click()
+ await page.getByRole('option',{name:'IRAQ',exact:true}).click()
+ stage='nationality'
+ await page.getByText('-- Select Nationality --',{exact:true}).click()
+ const list=page.getByRole('dialog')
+ await list.getByRole('combobox').fill('IRAQI')
+ const opt=list.getByText('IRAQI',{exact:true})
+ if(!await opt.first().waitFor({timeout:4200}).then(()=>true,()=>false))return res.json({options:(await list.innerText()).slice(0,150)})
+ await opt.first().click()
+ const immediate=await page.getByText('IRAQI',{exact:true}).count()
+ await list.waitFor({state:'hidden',timeout:4000}).catch(()=>{})
+ return res.json({immediate,states:await page.evaluate(()=>Array.from(document.querySelectorAll('button,input,select,[role=combobox],label')).filter(e=>/iraqi|nationality/i.test([e.name,e.innerText,e.value,e.id].join(' '))).map(e=>[e.tagName,e.name,e.innerText?.slice(0,40),e.value?.slice(0,20),e.getAttribute('data-placeholder'),e.getAttribute('aria-invalid')]).slice(0,8))})
+ }
+ if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
   const draft=x?{...x,sponsorNo:String(req.body.sponsor)}:{market:'IRAQ',sponsorNo:String(req.body.sponsor),fullName:'Test Applicant',birth:'1990-05-15',gender:'ذكر',nationality:'IRAQI',lang:'English',en:'Al Hussein District, Street 15, House 24, Al Zubair, Basra',city:'Basra',region:'Basra',zip:'61006'}
