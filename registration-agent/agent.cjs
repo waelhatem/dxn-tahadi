@@ -67,7 +67,7 @@ async function prepare(page,draft){
  if(!name||await input('sponsorCode').inputValue()!==code)return {stage:'sponsor_unconfirmed'}
  // No applicant fields until the sponsor has been returned.
  for(const [field,value] of Object.entries({'fullName':draft.fullName,'addressFull.address':draft.en,'addressFull.city':draft.city,'addressFull.postCode':draft.zip})){
-  if(field==='addressFull.postCode'&&!value)continue
+  if(['addressFull.postCode','addressFull.city'].includes(field)&&!value)continue
   if(!await fill(field,value))missing.add(field)
  }
  const combo=text=>page.getByRole('combobox').filter({has:exact(text)})
@@ -121,4 +121,50 @@ async function prepare(page,draft){
  if(!match(await sponsor.inputValue(),name)||await input('sponsorCode').inputValue()!==code)return {stage:'sponsor_changed'}
  return {stage:'stopped_before_continue',sponsorName:name,stateMode:dashOnly?'dash_only':'named',needsReview:[...missing],untouched:['identity','mobile','email','password','confirmPassword','beneficiary','purchase']}
 }
-module.exports={openRegistration,readDraft,prepare}
+
+async function requiredFields(page,draft){
+ guard(page)
+ const root=page.locator('input[name="sponsorCode"]:visible')
+ if(await root.count()!==1)throw Error('profile unavailable')
+ const scan=()=>root.evaluate(el=>{
+  const form=el.form||el.closest('main')||document
+  const controls=[...form.querySelectorAll('input:not([type=hidden]),select,textarea,[role=combobox],[role=checkbox]')]
+  const result=[]
+  for(const c of controls){
+   if(!c.getClientRects().length||c.matches(':disabled,[aria-disabled=true]')||c.closest('[hidden],[inert]')||['submit','button','reset'].includes(c.type))continue
+   const field=c.closest('[data-slot=form-item],.form-group,[data-field]')||(c.parentElement.querySelectorAll('input,select,textarea,[role=combobox]').length===1?c.parentElement:null)
+   const label=c.labels?.[0]||document.getElementById((c.getAttribute('aria-labelledby')||'').split(' ')[0])||field?.querySelector('label')
+   const title=(label?.textContent||c.getAttribute('aria-label')||c.name||c.getAttribute('placeholder')||'').trim()
+   const star=label&&[label,...label.querySelectorAll('*')].some(n=>/[*＊]/.test(n.textContent)||['::before','::after'].some(p=>getComputedStyle(n,p).content.includes('*')))
+   const required=c.required||c.getAttribute('aria-required')==='true'||star||/[*＊]/.test(title)||field?.querySelector('[data-required=true],.required')
+   const invalid=c.getAttribute('aria-invalid')==='true'||c.validity?.valid===false
+   const check=c.type==='checkbox'||c.getAttribute('role')==='checkbox'
+   const v=String(c.value||c.innerText||'').trim()
+   const empty=check?!(c.checked||c.getAttribute('aria-checked')==='true'):c.type==='radio'?!controls.some(t=>t.type==='radio'&&t.name===c.name&&t.checked):!v||c.hasAttribute('data-placeholder')||/^(-+\s*)?(select|choose|اختر)\b/i.test(v)
+   if(!invalid&&!(required&&empty))continue
+   const name=((c.name||'')+' '+title).toLowerCase()
+   const match=[
+    [/postal|post.?code|zip/,'zip','الرمز البريدي'],[/district|area|suburb|locality/,'area','المنطقة'],
+    [/city|town/,'city','المدينة'],[/state|province/,'region','المحافظة'],[/address/,'en','العنوان الإنجليزي'],
+    [/e.?mail/,'email','البريد الإلكتروني'],[/phone|mobile|tel\b/,'phone','رقم الهاتف'],[/passport|identity|national.?id|\bic\b/,'ic','رقم الهوية أو جواز السفر'],
+    [/gender|sex/,'gender','الجنس'],[/nationality/,'nationality','الجنسية'],[/birth/,'birth','تاريخ الميلاد'],[/sponsor/,'sponsorNo','رقم الراعي'],[/full.?name/,'fullName','الاسم الكامل'],[/country/,'market','الدولة'],[/language/,'lang','اللغة'],[/password/,'password','كلمة المرور']
+   ].find(([rx])=>rx.test(name))
+   const key=match?.[1]||''
+   result.push({key,label:match?.[2]||title.replace(/[*＊]/g,'').trim().slice(0,65)||'حقل إلزامي غير معرّف',areaInput:key==='area'&&empty&&['text','search'].includes(c.type)&&!c.readOnly&&!c.hasAttribute('role')})
+   if(result.at(-1).areaInput)result.at(-1).areaName=c.name||''
+  }
+  return result
+ })
+ let rows=await scan()
+ const areas=rows.filter(r=>r.areaInput)
+ if(draft.area&&areas.length===1&&/^[a-zA-Z0-9._-]+$/.test(areas[0].areaName)){
+  const area=page.locator('input[name="'+areas[0].areaName+'"]:visible')
+  if(await area.count()===1&&!(await area.inputValue())){
+   guard(page);await area.fill(draft.area);await area.blur()
+   rows=await scan()
+  }
+ }
+ guard(page)
+ return rows
+}
+module.exports={openRegistration,readDraft,prepare,requiredFields}
