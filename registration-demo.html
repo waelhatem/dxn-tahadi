@@ -39,7 +39,16 @@ footer{display:flex;gap:12px;margin-top:20px}footer button{padding:12px 17px;bac
 [data-summary]{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f8f5;padding:14px;border-radius:14px;line-height:2.15}
 [role=status]:not(:empty){color:#064f41;padding:12px;background:#fff6d9;border-radius:12px}
 @media(max-width:360px){#dxnDraft header{gap:6px}header img{width:46px;left:17px}#joinDXN{padding:10px}#joinDXN span{width:31px;line-height:31px}}
-@media(max-height:550px){.scene{height:160px}#dxnDraft header{height:66px}header img{height:60px}}#joinDXN span,#dxnDraft [data-close]{display:grid;place-items:center}#dxnDraft [data-close]{font-family:Arial,sans-serif;line-height:1}.scene img:nth-child(1){width:50%;left:25%}.scene img:nth-child(2){left:-4%}.scene img:nth-child(3){right:-4%}</style><!--Copyright 2018 Boutros International. (http://www.boutrosfonts.com)
+@media(max-height:550px){.scene{height:160px}#dxnDraft header{height:66px}header img{height:60px}}#joinDXN span,#dxnDraft [data-close]{display:grid;place-items:center}#dxnDraft [data-close]{font-family:Arial,sans-serif;line-height:1}.scene img:nth-child(1){width:50%;left:25%}.scene img:nth-child(2){left:-4%}.scene img:nth-child(3){right:-4%}#ticket{padding:16px 18px;border-radius:18px;background:linear-gradient(120deg,#053b38,#086451);color:white;box-shadow:0 6px 15px #013b3621;margin:14px 0;overflow-wrap:anywhere}
+#ticket .row{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+#ticket small{color:#ffe3a2;font-size:14px}
+#ticket bdi{font-family:monospace;font-weight:bold}
+#ticket strong{font-size:20px;display:block;margin-top:8px}
+#ticket .key{border-top:1px dashed #ffedbd88;margin-top:12px;padding-top:12px}
+#reveal{color:#043936;background:#ffe4a3;border-radius:9px;padding:5px 12px;font-size:14px}
+#secret{letter-spacing:1px;font-size:17px}
+#dataReview summary{cursor:pointer;font-weight:800;padding:10px 0}
+</style><!--Copyright 2018 Boutros International. (http://www.boutrosfonts.com)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -158,7 +167,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div hidden><div id="choices"></div><p id="postHint"></p></div>
 <small>عند ترك الرمز فارغاً، تُستخدم أسماء المناطق فقط للبحث عبر Photon عند المراجعة. © <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">OpenStreetMap</a></small><label>الهاتف مع مفتاح الدولة<input name="phone" type="tel" dir="ltr" required maxlength="24" placeholder="+964…" title="أدخل مفتاح الدولة مع الرقم"></label>
 <label>البريد الإلكتروني للتفعيل<input name="email" type="email" dir="ltr" required maxlength="254"></label><label>اللغة المفضلة<select required name="lang"><option>English</option><option>العربية</option></select></label></section>
-<section hidden><h3>مراجعة مسودة التسجيل</h3><div data-summary></div><p role="status"></p></section>
+<section hidden><h3 id="ticketTitle">تذكرة العضوية التجريبية</h3>
+<div id="ticket">
+<div class="row"><small>مرجع التذكرة</small><bdi id="ref"></bdi></div>
+<strong id="applicant"></strong><bdi id="mail"></bdi>
+<div class="row"><small>دولة التسجيل</small><span id="marketValue"></span></div>
+<div class="row"><small>رقم الراعي</small><bdi id="sponsorValue"></bdi></div>
+<div class="row"><small>رقم العضوية</small><bdi id="codeValue"></bdi></div>
+<div class="key"><small>كلمة مرور تجريبية</small><div class="row"><bdi id="secret"></bdi><button type="button" id="reveal" aria-controls="secret"></button></div></div></div>
+<p role="status"></p><details id="dataReview" open><summary>مراجعة بيانات التسجيل</summary><div data-summary></div></details></section>
 
 <footer><button type="button" data-back>السابق</button><button type="submit">التالي</button><button id="done" type="button" hidden>مسح وإنهاء</button></footer>
 </form></dialog></main><script>const $=s=>document.querySelector(s),d=$('dialog'),f=$('form'),a=f.elements,btn=$('[type=submit]'),done=$('#done'),back=$('[data-back]'),out=$('[role=status]'),sum=$('[data-summary]'),pages=[...f.querySelectorAll('section')]
@@ -270,17 +287,44 @@ function country(){
  sy=nation()==='SY'
  a.region.parentElement.hidden=sy;a.province.parentElement.hidden=!sy
 }
+  const randomBytes = n => crypto.getRandomValues(new Uint8Array(n));
+  function unbiased(chars) { const len=chars.length; const max=Math.floor(256/len)*len; while(true) { const b=randomBytes(1)[0]; if(b<max)return chars[b%len]; } }
+  function randomIndex(bound) { const limit=Math.floor(4294967296/bound)*bound;let n;do{n=crypto.getRandomValues(new Uint32Array(1))[0];}while(n>=limit);return n%bound; }
+  function newPassword() { const up='ABCDEFGHJKLMNPQRSTUVWXYZ',low='abcdefghjkmnpqrstuvwxyz',num='23456789';const list=[];for(let i=0;i<3;i++)list.push(unbiased(up),unbiased(low),unbiased(num));for(let i=list.length-1;i>0;i--){const j=randomIndex(i+1);[list[i],list[j]]=[list[j],list[i]];}return list.join(''); }
+let ticket=null,hideTimer
+function mask(){
+ clearTimeout(hideTimer)
+ $('#secret').textContent=ticket?'•••••••••':''
+ $('#reveal').textContent='إظهار'
+ $('#reveal').setAttribute('aria-pressed','false')
+}
+$('#reveal').onclick=()=>{
+ if(!ticket||$('#reveal').getAttribute('aria-pressed')==='true'){mask();return}
+ $('#secret').textContent=ticket.key
+ $('#reveal').textContent='إخفاء'
+ $('#reveal').setAttribute('aria-pressed','true')
+ hideTimer=setTimeout(mask,10000)
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)mask()})
+function drawTicket(){
+ if(!ticket)ticket={ref:'T-'+crypto.randomUUID().slice(0,8).toUpperCase(),key:newPassword(),code:''}
+ const values={ref:ticket.ref, applicant:a.fullName.value,mail:a.email.value,marketValue:a.market.value,sponsorValue:a.sponsorNo.value,codeValue:ticket.code||'بانتظار المحاكاة'}
+ for(const [id,value] of Object.entries(values))$('#'+id).textContent=value
+ $('#dataReview').open=!ticket.code
+ mask()
+}
 function show(){
  $('#phasePic').src=document.querySelectorAll('.scene img')[[0,1,2,0][i]].src
  cancelLookup()
  pages.forEach((p,k)=>{p.hidden=i!==k;for(let t of p.querySelectorAll('input,select'))t.disabled=k!==i||t.parentElement.hidden})
  back.hidden=i===0;done.hidden=true;btn.hidden=false
  $('progress').value=i+1;$('[data-stage]').textContent='الخطوة '+(i+1)+' من 4'
- btn.textContent=['التالي','التالي','مراجعة البيانات','محاكاة التسجيل'][i]
+ btn.textContent=['التالي','التالي','تجهيز التذكرة','محاكاة التسجيل'][i]
  sum.textContent=i===3?[...f.querySelectorAll('label')].filter(l=>!l.hidden&&l.lastElementChild.value).map(l=>l.firstChild.textContent+' • '+l.lastElementChild.value).join('\n'):''
- out.textContent='';d.scrollTop=0
+ out.textContent='';mask();if(i===3)drawTicket();d.scrollTop=0
 }
-function reset(){f.reset();locate();i=0;for(let t of f.elements)t.setCustomValidity('');sum.textContent='';out.textContent='';country()}
+function reset(){ticket=null;mask();for(const id of ['ref','applicant','mail','marketValue','sponsorValue','codeValue'])$('#'+id).textContent=''
+ f.reset();locate();i=0;for(let t of f.elements)t.setCustomValidity('');sum.textContent='';out.textContent='';country()}
 function openDxnDraft(){reset();show();d.showModal()}
 a.birth.max=new Date().toISOString().slice(0,10)
 f.oninput=({target:t})=>{
@@ -299,7 +343,11 @@ back.onclick=()=>{i--;show()}
 done.onclick=$('[data-close]').onclick=()=>d.close()
 d.onclose=reset;window.onpagehide=()=>{d.close();reset()}
 function finish(){
- out.textContent='✓ اكتملت التجربة دون حفظ أو إنشاء عضوية حقيقية.';btn.hidden=back.hidden=true;done.hidden=false;d.scrollTop=d.scrollHeight
+ if(!ticket||ticket.code)return
+ ticket.code='DEMO-'+crypto.randomUUID().slice(0,8).toUpperCase()
+ drawTicket()
+ 
+ out.textContent='✓ اكتملت التجربة دون حفظ أو إنشاء عضوية حقيقية.';btn.hidden=back.hidden=true;done.hidden=false;d.scrollTop=Math.max(0,done.getBoundingClientRect().bottom-d.getBoundingClientRect().bottom+20+d.scrollTop)
 }
 f.onsubmit=async e=>{
  e.preventDefault()
@@ -320,4 +368,5 @@ f.onsubmit=async e=>{
  }
  i++;show()
 }
+if(location.hash==='#start')openDxnDraft()
 </script></html>
