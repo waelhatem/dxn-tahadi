@@ -36,11 +36,11 @@ module.exports=async(req,res)=>{
    await dialog.waitFor({state:'hidden',timeout:4000})
   }
   stage='intro_click'
-  if(probe){
- const modal=page.getByRole('dialog').first()
- await modal.waitFor({timeout:8000})
- return res.json(await modal.evaluate(el=>[el.innerText.slice(0,130),[...el.querySelectorAll('button')].map(b=>[b.innerText,b.getAttribute('aria-label')]),[...el.querySelectorAll('img')].map(i=>i.alt)].flat().slice(0,8)))}
-  await enter.click({timeout:14000})
+  stage='retail_prompt'
+  const retail=page.getByRole('dialog').filter({hasText:'Choose Retail Purchase Location'})
+  await page.addLocatorHandler(retail,async()=>{await retail.getByRole('button',{name:'Close',exact:true}).click({timeout:4500})})
+  stage='intro_click'
+  await enter.click({trial:probe,timeout:14000})
   if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
@@ -67,6 +67,6 @@ module.exports=async(req,res)=>{
   const shot=await page.screenshot({type:'jpeg',quality:72,fullPage:true,mask:[page.locator('input[type=password],input[name="sponsorCode"],input[name="sponsorName"]')]})
   return res.json({stage:result.stage,activationStatus:require('../registration-agent/ticket.cjs').activationStatus(null),state:result.stateMode,missing:result.needsReview,image:shot.toString('base64')})
   }catch(e){const reason=e?.name==='TimeoutError'?'timeout':e?.code==='ENOENT'?'missing_file':e?.code==='ERR_MODULE_NOT_FOUND'?'missing_module':/net::ERR/.test(e?.message)?'network':'failed'
- console.warn('DXN preview',stage,reason);if(probe)return res.json({stage,reason,details:e.message.slice(-400)});return res.status(502).json({stage,reason})}
+ console.warn('DXN preview',stage,reason);return res.status(probe?200:502).json({stage,reason})}
  finally{clearTimeout(timer);if(browser)await browser.close().catch(()=>{});busy=false}
 }
