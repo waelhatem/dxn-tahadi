@@ -38,6 +38,15 @@ require('node:test')('residence drives dial code and review is read only',async(
  const c={residence:'SY',phone:'+963900000000',email:'test@example.com',ic:'TEST123'}
  const draft={market:'IRAQ',sponsorNo:'111111111',fullName:'Test Applicant'}
  const iraq={...c,residence:'IQ',phone:'+9647700000000'}
+ const email=p.locator('[name=email]')
+ await email.evaluate(e=>{e.type='email';e.value='prefilled@example.com';e.onblur=()=>e.value=e.value.replace('@example.com','@EXAMPLE.COM')})
+ assert.equal(await contactFields(p,iraq),undefined)
+ assert.equal(await email.inputValue(),'test@EXAMPLE.COM')
+ await email.evaluate(e=>{e.setAttribute('aria-describedby','error');e.insertAdjacentHTML('afterend','<span id="error">Email already registered</span>')})
+ assert.equal((await require('./agent.cjs').emailIssue(p,'rejected')).reason,'used')
+ await p.locator('#error').evaluate(e=>e.remove())
+ await email.fill('other@example.com')
+ assert.equal((await contactFields(p,iraq,true)).reason,'changed')
  await p.locator('[name=mobileNo]').fill('0')
  assert.equal(await contactFields(p,iraq),undefined)
  assert.equal(await p.locator('[name=mobileNo]').inputValue(),'7700000000')
