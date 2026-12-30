@@ -58,6 +58,13 @@ function validImageEnvelope(env){
   return validEnvelope(env) && Buffer.byteLength(JSON.stringify(env),'utf8')<=MAX_IMAGE_ENVELOPE_BYTES;
 }
 module.exports=async function handler(req,res) {
+  if(req.method==='GET'&&process.env.VERCEL_ENV==='preview'&&process.env.DXN_AGENT_INBOX==='enabled'){
+    try{
+      const checks=await Promise.all(['dxn_agent_keys','dxn_agent_receipts'].map(table=>sb('GET','/rest/v1/'+table+'?select=id&limit=0')))
+      if(checks.every(x=>x.ok&&Array.isArray(x.data)))return reply(res,200,{inbox:'connected'})
+    }catch{}
+    return reply(res,503,{inbox:'unavailable'})
+  }
   if(req.method!=='POST')return reply(res,405,{error:'method-not-allowed'});
   if(!SECRET)return reply(res,503,{error:'خدمة التخزين المشفر غير مهيأة'});
   try {
