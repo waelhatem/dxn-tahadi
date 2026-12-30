@@ -24,11 +24,11 @@ module.exports=async(req,res)=>{
   stage='open'
   await worker.openRegistration(page)
   stage='intro'
-  const enter=page.getByRole('button',{name:/I have read and understand/i})
+  const enter=page.locator('button').filter({hasText:/I have read and understand/i})
   stage="wait_intro"
-  await enter.waitFor({timeout:18000})
+
   stage='intro_click'
-  await enter.click({trial:probe,timeout:10000})
+  await enter.click({trial:probe,timeout:23000})
   if(probe)return res.json({stage:'intro_clickable'})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
