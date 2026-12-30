@@ -18,7 +18,7 @@
 @media(max-width:380px){#joinDXN small{display:none}}
 
 body{font:16px/1.65 system-ui;background:#edf6f2;color:#113e37;margin:0;padding:6vh 15px}main{margin:auto;max-width:520px;background:white;border-radius:24px;padding:24px}h1{font-size:25px;margin:12px 0}strong{color:#066456}button{font:inherit}#sample,#done{background:#fff2ce;color:#65450c;padding:12px;border:0;border-radius:12px;width:100%;cursor:pointer}#dxnDraft [role=status]:not(:empty){background:#d6fae9;padding:10px;color:#054b40;font-weight:bold}#dxnDraft header{font-size:17px}#dxnDraft p{margin:10px 0}h3{margin:6px 0}.shop{background:#e2f2ef;color:#164f49;border:1px solid #9ecac1;padding:10px;border-radius:12px;margin-bottom:6px;cursor:pointer}#dxnDraft label:has([required])::before{content:"* ";color:#be2435}#dxnDraft input[type=checkbox]{display:inline;width:auto}#dxnDraft [role=status]:not(:empty){white-space:pre-line}#dxnDraft button{padding:10px}</style>
-<main><strong>مجتمع الصحة والثراء</strong> · تجربة دون تسجيل<h1>جرّب تسجيل عضو جديد</h1>راجع الخطوات ببيانات وهمية جاهزة، أو ابدأ بنموذج فارغ. لا تُدخل بيانات حقيقية.<p><button class="shop" id="zub">تجربة الزبير</button> <button id="sample">تجربة سوريا</button></p><p><button class="shop" id="uae">تجربة الإمارات دون شراء</button> <button class="shop" id="jo">تجربة الأردن دون شراء</button></p><button id="joinDXN" type="button" onclick="openDxnDraft(this)" aria-haspopup="dialog"><span aria-hidden="true">＋</span> تسجيل عضوية جديدة <small>ابدأ الآن ←</small></button>
+<main><strong>مجتمع الصحة والثراء</strong> · تجربة دون تسجيل<h1>جرّب تسجيل عضو جديد</h1>راجع الخطوات ببيانات وهمية جاهزة، أو ابدأ بنموذج فارغ. لا تُدخل بيانات حقيقية.<p><button class="shop" id="egy">تجربة الزمالك</button> <button class="shop" id="zub">تجربة الزبير</button> <button id="sample">تجربة سوريا</button></p><p><button class="shop" id="uae">تجربة الإمارات دون شراء</button> <button class="shop" id="jo">تجربة الأردن دون شراء</button></p><button id="joinDXN" type="button" onclick="openDxnDraft(this)" aria-haspopup="dialog"><span aria-hidden="true">＋</span> تسجيل عضوية جديدة <small>ابدأ الآن ←</small></button>
 <dialog id="dxnDraft" dir="rtl" aria-labelledby="draftTitle">
 <header><button type="button" aria-label="إغلاق ومسح المسودة" data-close>×</button><b id="draftTitle">تسجيل عضوية جديدة</b></header>
 <p data-stage></p><progress max="4" value="1"></progress>
@@ -51,7 +51,7 @@ body{font:16px/1.65 system-ui;background:#edf6f2;color:#113e37;margin:0;padding:
 const provinces='Aleppo – حلب|Al-Hasakah – الحسكة|Damascus – دمشق|Daraa – درعا|Deir ez-Zor – دير الزور|Hama – حماة|Homs – حمص|Idlib – إدلب|Latakia – اللاذقية|Quneitra – القنيطرة|Raqqa – الرقة|Rural Damascus / Rif Dimashq – ريف دمشق|Sweida / As-Suwayda – السويداء|Tartus – طرطوس'.split('|')
 a.province.add(new Option('اختر المحافظة',''))
 provinces.forEach(p=>a.province.add(new Option(p,p)))
-const latin={الزبير:"Al Zubair",خور:"Khor",دمشق:'Damascus',حلب:'Aleppo',عمان:'Amman',دبي:'Dubai',البصرة:'Basra',بغداد:'Baghdad',المزة:'Mezzeh',الجبيهة:'Al Jubaiha',البرشاء:'Al Barsha',حي:'District',شارع:'Street',منزل:'House',بناية:'Building',شقة:'Apartment',رقم:'No.',طريق:'Road',الاستقلال:'Independence',النصر:'Al Nasr',الثورة:'Al Thawra',الرئيسي:'Main',تجريبي:'Sample',عنوان:'Address'}
+const latin={الزمالك:"Zamalek",القاهرة:"Cairo",الزبير:"Al Zubair",خور:"Khor",دمشق:'Damascus',حلب:'Aleppo',عمان:'Amman',دبي:'Dubai',البصرة:'Basra',بغداد:'Baghdad',المزة:'Mezzeh',الجبيهة:'Al Jubaiha',البرشاء:'Al Barsha',حي:'District',شارع:'Street',منزل:'House',بناية:'Building',شقة:'Apartment',رقم:'No.',طريق:'Road',الاستقلال:'Independence',النصر:'Al Nasr',الثورة:'Al Thawra',الرئيسي:'Main',تجريبي:'Sample',عنوان:'Address'}
 provinces.forEach(p=>{let [en,ar]=p.split(' – ');latin[ar]=en.split(' / ')[0]})
 const alphabet='ءآأإابتثجحخدذرزسشصضطظعغفقكلمنهويةىؤئ'.split('')
 const sounds='-,A,A,I,a,b,t,th,j,h,kh,d,dh,r,z,s,sh,s,d,t,z,a,gh,f,q,k,l,m,n,h,w,y,a,a,u,i'.split(',')
@@ -137,7 +137,17 @@ function locate(){
  const iraq=['العراق','عراق','iraq','iq'].includes(norm(a.residence.value))
  noPost.parentElement.hidden=iraq
  const list=$('#offices');list.replaceChildren()
- if(!iraq)return
+ if(!iraq){
+ const match=(x,opts)=>opts.split('|').some(k=>norm(x)===norm(k))
+ const city=a.city.value,region=a.region.value,area=a.area.value
+ if(nation()==='JO'&&match(region,'عمان|العاصمة|Amman')&&match(city,'عمان|Amman')&&match(area,'الجبيهة|جبيهة|Al Jubaiha|Al Jubeiha|Jubeiha|Jubaiha')){
+ a.zip.value='11941';hint.textContent='اقتراح للجبيهة في عمّان. تحقق من مكتب البريد الذي يخدم عنوانك.'
+ }
+ if(nation()==='EG'&&match(region,'القاهرة|Cairo')&&match(city,'القاهرة|Cairo')&&match(area,'الزمالك|Zamalek|El Zamalek')){
+ a.zip.value='11561';hint.textContent='رمز مكتب الزمالك، ٣ شارع البرازيل. تحقق من أنه مكتبك.'
+ }
+ return
+ }
  let province=norm(a.region.value)
  if(['بصره','basra','basrah','albasrah','albasra'].includes(province))province='البصره'
  const rows=offices[Object.keys(offices).find(x=>norm(x)===province)]||[]
@@ -206,4 +216,6 @@ function sample(m,c,r,street,code){
 $('#zub').onclick=()=>{sample('العراق','البصرة','البصرة','شارع 5، منزل 12','+964');a.area.value='الزبير';a.area.dispatchEvent(new Event('input',{bubbles:true}))}
 $('#sample').onclick=()=>sample('سوريا','دمشق','','المزة، شارع 5، منزل 12','+963')
 $('#uae').onclick=()=>sample('الإمارات','دبي','دبي','البرشاء، شارع 5، منزل 12','+971')
-$('#jo').onclick=()=>sample('الأردن','عمان','عمان','الجبيهة، شارع 5، منزل 12','+962')</script></html>
+function demoArea(place){a.area.value=place;a.area.dispatchEvent(new Event('input',{bubbles:true}))}
+$('#jo').onclick=()=>{sample('الأردن','عمان','عمان','شارع 5، منزل 12','+962');demoArea('الجبيهة')}
+$('#egy').onclick=()=>{sample('مصر','القاهرة','القاهرة','شارع 5، منزل 12','+20');demoArea('الزمالك')}</script></html>
