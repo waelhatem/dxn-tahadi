@@ -1,0 +1,83 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';script-src 'unsafe-inline';form-action 'none';base-uri 'none'"><title>تجربة تسجيل العضوية</title><style>#joinDXN,#dxnDraft button{font-family:inherit;cursor:pointer;border:0;color:white;background:#066456;border-radius:13px;padding:12px 18px}
+#joinDXN{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 16px;background:linear-gradient(110deg,#063f42,#08765d);font-size:clamp(15px,4vw,19px);font-weight:800;box-shadow:0 5px 14px #065f4626}
+#joinDXN span{background:#ffe3a2;color:#114338;border-radius:50%;font-size:22px;line-height:32px;width:32px}
+#joinDXN small{margin-inline-start:auto;color:#ffe3a2;font-size:13px}
+#dxnDraft{margin:auto;padding:22px;border:0;color:#143e39;background:white;width:min(94vw,510px);max-height:90dvh;border-radius:22px;text-align:right}
+#dxnDraft,#dxnDraft *{box-sizing:border-box}
+#dxnDraft::backdrop{background:#082b32aa}
+#dxnDraft [hidden]{display:none!important}
+#dxnDraft header,#dxnDraft footer{position:static;background:white;color:#143e39;display:flex;align-items:center;gap:14px;padding:0}
+#dxnDraft button{width:auto;font:inherit;font-weight:bold}
+#dxnDraft [data-close],#dxnDraft [data-back]{background:#edf5f2;color:#144c43}
+#dxnDraft button[type=submit]{flex:1}
+#dxnDraft label{display:block;font-weight:bold;margin:12px 0}
+#dxnDraft input,#dxnDraft select{display:block;width:100%;padding:10px;margin-top:5px;background:#fcfefd;color:#162f33;border:1px solid #a6c7bc;border-radius:10px;font-size:16px}
+#dxnDraft progress{width:100%;accent-color:#08765d}
+#dxnDraft p{font-size:14px;color:#47665f;line-height:1.6}
+#dxnDraft [data-summary]{white-space:pre-wrap;overflow-wrap:anywhere;background:#eff8f5;padding:12px;line-height:2}
+@media(max-width:380px){#joinDXN small{display:none}}
+
+body{font:16px/1.65 system-ui;background:#edf6f2;color:#113e37;margin:0;padding:6vh 15px}main{margin:auto;max-width:520px;background:white;border-radius:24px;padding:24px}h1{font-size:25px;margin:12px 0}strong{color:#066456}button{font:inherit}#sample,#done{background:#fff2ce;color:#65450c;padding:12px;border:0;border-radius:12px;width:100%;cursor:pointer}#dxnDraft [role=status]:not(:empty){background:#d6fae9;padding:10px;color:#054b40;font-weight:bold}#dxnDraft header{font-size:17px}#dxnDraft p{margin:10px 0}h3{margin:6px 0}</style>
+<main><strong>مجتمع الصحة والثراء</strong> · تجربة معزولة<h1>جرّب تسجيل عضو جديد</h1>راجع الخطوات ببيانات وهمية جاهزة، أو ابدأ بنموذج فارغ. لا تُدخل بيانات حقيقية.<p><button id="sample">تجربة ببيانات جاهزة</button></p><button id="joinDXN" type="button" onclick="openDxnDraft(this)" aria-haspopup="dialog"><span aria-hidden="true">＋</span> تسجيل عضوية جديدة <small>ابدأ الآن ←</small></button>
+<dialog id="dxnDraft" dir="rtl" aria-labelledby="draftTitle">
+<header><button type="button" aria-label="إغلاق ومسح المسودة" data-close>×</button><b id="draftTitle">تسجيل عضوية جديدة</b></header>
+<p data-stage></p><progress max="4" value="1"></progress>
+<form autocomplete="off">
+<section><h3>بيانات الرعاية</h3>
+<label>دولة التسجيل واستلام العمولات<input name="market" required maxlength="70" placeholder="اكتب اسم الدولة"></label>
+<label>رقم عضوية الراعي<input name="sponsorNo" dir="ltr" required inputmode="numeric" pattern="[0-9]{9}" title="أدخل 9 أرقام" maxlength="9"></label></section>
+<section hidden><h3>بيانات العضو الجديد</h3>
+<label>الاسم الكامل كما في الوثيقة<input name="fullName" required minlength="3" maxlength="140"></label>
+<label>تاريخ الميلاد<input name="birth" type="date" required></label>
+<label>الجنس<select name="gender" required><option value="">اختر</option><option>ذكر</option><option>أنثى</option></select></label>
+<label>الجنسية<input name="nationality" required maxlength="70"></label></section>
+<section hidden><h3>الإقامة والتواصل</h3>
+<label>دولة الإقامة الفعلية<input name="residence" required maxlength="70"></label>
+<label>المدينة والعنوان<input name="address" required maxlength="220"></label>
+<label>الهاتف مع مفتاح الدولة<input name="phone" type="tel" dir="ltr" required maxlength="24" placeholder="+964…" title="أدخل مفتاح الدولة مع الرقم"></label>
+<label>البريد الإلكتروني للتفعيل<input name="email" type="email" dir="ltr" required maxlength="254"></label></section>
+<section hidden><h3>مراجعة مسودة التسجيل</h3><div data-summary></div><p role="status"></p></section>
+<p>نسخة تجريبية لجمع البيانات فقط. تُمسح المسودة عند الإغلاق ولا تُرسل إلى DXN.</p>
+<footer><button type="button" data-back>السابق</button><button type="submit">التالي</button><button id="done" type="button" hidden>مسح وإنهاء</button></footer>
+</form></dialog><small>لا حفظ للبيانات ولا اتصال بنظام DXN أو خزنة القائد.</small></main><script>function openDxnDraft(trigger){
+ const d=trigger.nextElementSibling, f=d.querySelector('form'), pages=[...f.querySelectorAll('section')], back=d.querySelector('[data-back]'), summary=d.querySelector('[data-summary]'), status=d.querySelector('[role=status]');
+ let step=0
+ f.elements.birth.max=new Date().toLocaleDateString('sv-SE')
+ function show(){
+ pages.forEach((page,i)=>{page.hidden=i!==step;for(const el of page.querySelectorAll('input,select'))el.disabled=i!==step})
+ back.hidden=!step
+ d.querySelector('progress').value=step+1
+ d.querySelector('[data-stage]').textContent='الخطوة '+(step+1)+' من 4'
+ f.querySelector('[type=submit]').textContent=['التالي','التالي','مراجعة البيانات','محاكاة التسجيل'][step]
+ status.textContent=''
+ summary.textContent=step===3?[...f.querySelectorAll('label')].map(l=>l.firstChild.textContent+' • '+l.lastElementChild.value).join('\n'):''
+ d.scrollTop=0
+ pages[step].querySelector('input')?.focus({preventScroll:true})
+ }
+ f.oninput=({target:t})=>{
+ if(['sponsorNo','phone'].includes(t.name))t.value=t.value.replace(/[٠-٩۰-۹]/g,n=>String(n.charCodeAt(0)%16))
+ t.setCustomValidity('')
+ }
+ back.onclick=()=>{step--;show()}
+ d.querySelector('[data-close]').onclick=()=>d.close()
+ d.onclose=()=>{f.reset();for(const el of f.elements)el.setCustomValidity('');summary.textContent='';status.textContent=''}
+ f.onsubmit=async e=>{
+ e.preventDefault()
+ if(step===3){
+ status.textContent='✓ اكتملت المحاكاة • رقم افتراضي DEMO-001 • لم تُنشأ عضوية فعلية';back.hidden=true;f.querySelector('[type=submit]').hidden=true;document.querySelector('#done').hidden=false;return
+ }
+ for(const el of pages[step].querySelectorAll('input')){
+ el.value=el.value.trim()
+ if(el.name==='phone'&&!/^\+?[1-9]\d{6,14}$/.test(el.value.replace(/[\s()-]/g,'')))el.setCustomValidity('أدخل الهاتف مع مفتاح الدولة')
+ if(!el.value||el.value.length<el.minLength)el.setCustomValidity('أكمل هذا الحقل')
+ }
+ if(f.reportValidity()){step++;show()}
+ }
+ f.querySelector('[type=submit]').hidden=false;document.querySelector('#done').hidden=true;d.showModal();show()
+}
+
+const start=document.getElementById('joinDXN'),dialog=document.querySelector('dialog'),form=dialog.querySelector('form');
+document.getElementById('sample').onclick=()=>{start.click();Object.entries({market:'العراق',sponsorNo:'000000000',fullName:'عضو تجريبي افتراضي',birth:'1990-01-01',gender:'ذكر',nationality:'عراقية',residence:'العراق',address:'البصرة، عنوان تجريبي',phone:'+9640000000000',email:'demo@example.com'}).forEach(([k,v])=>form.elements[k].value=v)}
+document.getElementById('done').onclick=()=>dialog.close()
+window.onpagehide=()=>{form.reset();dialog.close();dialog.querySelector('[data-summary]').textContent=''}
+</script></html>
