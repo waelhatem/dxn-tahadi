@@ -43,7 +43,13 @@ module.exports=async(req,res)=>{
    await retail.waitFor({state:'hidden',timeout:4000})
   }
   stage='intro_click'
-  await enter.click({trial:probe,timeout:14000})
+  await enter.click({trial:probe&&req.query.field!=='sponsor',timeout:14000})
+  if(probe&&req.query.field==='sponsor'){
+  await page.getByText('-- Select Country --',{exact:true}).click()
+  await page.getByRole('option',{name:'IRAQ',exact:true}).click()
+  await page.locator('input[name="sponsorCode"]:visible').waitFor()
+  return res.json(await page.evaluate(()=>[...document.querySelectorAll('input,button')].filter(c=>c.type!=='hidden'&&(c.name||c.innerText==='Continue'||/964/.test(c.innerText))).map(c=>[c.name,c.type,c.placeholder||c.innerText,c.closest('[data-slot=form-item]')?.querySelector('label')?.innerText])))
+  }
   if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
