@@ -8,6 +8,8 @@ module.exports=async(req,res)=>{
  if(!probe&&(req.method!=='POST'||req.headers.origin!=='https://'+req.headers.host||req.headers['x-draft-test']!=='1'||req.body?.read!==true||!/^\d{9}$/.test(String(req.body?.sponsor||''))))return res.status(403).end()
  const x=req.body?.draft,fields=['market','fullName','birth','gender','nationality','lang','en','city','region','zip',...(x&&Object.hasOwn(x,'area')?['area']:[])]
  if(x!==undefined&&(!x||Object.keys(x).length!==fields.length||fields.some(k=>typeof x[k]!=='string'||(!['area','city','zip','gender','nationality','en'].includes(k)&&!x[k].trim())||x[k].length>(k==='en'?400:k==='zip'?16:140)||/[\x00-\x1F]/.test(x[k]))||!/^\d{4}-\d{2}-\d{2}$/.test(x.birth)||!(Date.parse(x.birth)<Date.now())||new Date(x.birth).toISOString().slice(0,10)!==x.birth||!['','ذكر','أنثى'].includes(x.gender)||!['English','العربية'].includes(x.lang)))return res.status(400).json({stage:'invalid_draft'})
+ const review=!probe&&req.body?.review===true,c=req.body?.contact
+ if(review&&(!x||!c||typeof c.residence!=='string'||!/^[A-Z]{2}$/.test(c.residence)||!['ic','email','phone'].every(k=>typeof c[k]==='string')||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)||c.email.length>254||!/^\+?[1-9]\d{6,14}$/.test(c.phone)||!c.ic.trim()||c.ic.length>40||/[\x00-\x1f]/.test(c.ic)))return res.status(400).json({stage:'invalid_draft'})
  if(busy||Date.now()<next)return res.status(429).json({stage:'busy'})
  busy=true;next=Date.now()+45000
  let browser,stage='runtime',timer
@@ -43,15 +45,7 @@ module.exports=async(req,res)=>{
    await retail.waitFor({state:'hidden',timeout:4000})
   }
   stage='intro_click'
-  await enter.click({trial:probe&&req.query.field!=='sponsor',timeout:14000})
-  if(probe&&req.query.field==='sponsor'){
-  await page.getByText('-- Select Country --',{exact:true}).click()
-  await page.getByRole('option',{name:'IRAQ',exact:true}).click()
-  await page.locator('input[name="sponsorCode"]:visible').waitFor()
-  await page.locator('button:visible').filter({hasText:/964/}).click()
-  await page.waitForTimeout(450)
-  return res.json(await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>e.children.length<5&&e.innerText?.length<65&&/963|964|971/.test(e.innerText)).map(e=>[e.tagName,e.getAttribute('role'),e.innerText]).slice(-16)))
-  }
+  await enter.click({trial:probe,timeout:14000})
   if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
@@ -62,6 +56,11 @@ module.exports=async(req,res)=>{
   stage='password'
   const matched=await ticket.fill(page)
   if(!matched)result.needsReview.push('password')
+  if(review){
+   stage='profile_unknown'
+   const issue=await worker.contactFields(page,c)
+   if(issue)return res.json(issue)
+  }
   stage='requirements'
   const pending=await worker.requiredFields(page,draft,result.sponsorName)
   const fullName=page.locator('input[name="fullName"]:visible')
@@ -73,9 +72,13 @@ module.exports=async(req,res)=>{
    pending.push({key,label})
   }
   if(pending.length){
-   const withheld=pending.filter(r=>['ic','phone','email'].includes(r.key))
+   const withheld=review?[]:pending.filter(r=>['ic','phone','email'].includes(r.key))
    const required=pending.filter(r=>!withheld.includes(r))
    if(required.length)return res.json({stage:'needs_fields',keys:[...new Set(required.map(r=>r.key))],labels:[...new Set(required.map(r=>r.label))],withheld:!!withheld.length})
+  }
+  if(review){
+   stage='review_click'
+   return res.json(await worker.reviewOnly(page,draft,result.sponsorName,c))
   }
   stage='capture'
   const shot=await page.screenshot({type:'jpeg',quality:72,fullPage:true,mask:[page.locator('input[type=password],input[name="sponsorCode"],input[name="sponsorName"]')]})
