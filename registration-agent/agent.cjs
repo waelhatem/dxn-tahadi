@@ -219,6 +219,15 @@ const calling={"AC":"247","AD":"376","AE":"971","AF":"93","AG":"1","AI":"1","AL"
 const shared=["AG","AI","AS","AU","AX","BB","BL","BM","BQ","BS","CA","CC","CW","CX","DM","DO","EH","FI","GB","GD","GG","GP","GU","IM","IT","JE","JM","KN","KY","KZ","LC","MA","MF","MP","MS","NO","PR","RE","RU","SH","SJ","SX","TA","TC","TT","US","VA","VC","VG","VI","YT"]
 const contactKeys={icPassportNo:'ic',mobileNo:'phone',email:'email',fullName:'fullName',sponsorCode:'sponsorNo',nationality:'nationality','addressFull.address':'en','addressFull.city':'city','addressFull.postCode':'zip'}
 const need=key=>({stage:'needs_fields',keys:[key],labels:['راجع البيانات المطلوبة في DXN']})
+async function phoneIssue(page,fallback){
+ const field=page.locator('input[name="mobileNo"]:visible')
+ const reason=await field.evaluate(e=>{
+  const text=[e.closest('[data-slot=form-item]')?.innerText,...(e.getAttribute('aria-describedby')||'').split(' ').map(id=>document.getElementById(id)?.innerText)].join(' ')
+  if(/already (?:been )?(?:used|registered|exists|in use|taken)|duplicate|مستخدم مسبق/iu.test(text))return 'used'
+  if(/invalid|format|digits|length|غير صالح/iu.test(text))return 'format'
+ },null,{timeout:800}).catch(()=>null)
+ return {...need('phone'),reason:reason||fallback}
+}
 async function contactFields(page,c,verify=false){
  guard(page)
  const prefix=page.locator('button[role=combobox]:visible').filter({hasText:/\+\s*\d{1,4}\s*$/})
@@ -228,22 +237,31 @@ async function contactFields(page,c,verify=false){
  const label=new Intl.DisplayNames(['en'],{type:'region'}).of(c.residence)
  const matches=s=>s.trim().endsWith('+'+dial)&&(!shared.includes(c.residence)||match(s.split('+')[0],label))
  if(!matches(await prefix.innerText())){
-  if(verify)return need('phone')
+  if(verify)return {...need('phone'),reason:'dial'}
   await prefix.click({timeout:3000})
   const options=page.getByRole('option').filter({hasText:new RegExp('\\+'+dial+'\\s*$')})
   await options.first().waitFor({timeout:2500}).catch(()=>{})
   const choices=(await options.allInnerTexts()).map((s,i)=>matches(s)?i:-1).filter(i=>i>=0)
   if(choices.length!==1)return need('residence')
   await options.nth(choices[0]).click({timeout:3000})
-  if(!matches(await prefix.innerText()))return need('phone')
+  if(!matches(await prefix.innerText()))return {...need('phone'),reason:'dial'}
  }
  const phone=c.phone.replace(/^\+?/,'')
- if(!phone.startsWith(dial)||phone.length-dial.length<5)return need('phone')
- for(const [name,value] of Object.entries({icPassportNo:c.ic,mobileNo:phone.slice(dial.length),email:c.email})){
+ if(!phone.startsWith(dial)||phone.length-dial.length<5)return {...need('phone'),reason:'dial'}
+ let local=phone.slice(dial.length)
+ if(c.residence==='IQ'){
+  local=local.replace(/^0(?=7\d{9}$)/,'')
+  if(!/^7\d{9}$/.test(local))return {...need('phone'),reason:'length'}
+ }
+ for(const [name,value] of Object.entries({icPassportNo:c.ic,mobileNo:local,email:c.email})){
   const field=page.locator('input[name="'+name+'"]:visible')
-  if(await field.count()!==1||!await field.isEditable())return need(contactKeys[name])
-  if(!verify&&!await field.inputValue()){await field.fill(value);await field.blur()}
-  if((await field.inputValue()).trim()!==value)return need(contactKeys[name])
+  if(await field.count()!==1||!await field.isEditable())return {...need(contactKeys[name]),reason:'unavailable'}
+  const mobile=name==='mobileNo'
+  if(!verify&&(mobile||!await field.inputValue())){await field.fill(value);await field.blur()}
+  const actual=(await field.inputValue()).trim()
+  if(mobile){
+   if(actual.replace(/[\s()-]/g,'')!==value)return phoneIssue(page,'changed')
+  }else if(actual!==value)return need(contactKeys[name])
  }
 }
 async function reviewOnly(page,draft,sponsorName,c){
@@ -273,7 +291,8 @@ async function reviewOnly(page,draft,sponsorName,c){
   if(/\bReview\b/i.test(text)&&/sponsor (code|name)/i.test(text)&&/full name|passport/i.test(text)&&/agree|declaration|terms and conditions/i.test(text))return {review:true}
   return false
  },null,{timeout:9000}).then(h=>h.jsonValue()).catch(()=>null)
+ if(state?.bad==='mobileNo')return phoneIssue(page,'rejected')
  if(state?.bad&&Object.hasOwn(contactKeys,state.bad))return need(contactKeys[state.bad])
  return {stage:state?.review?'review_reached':'review_unknown'}
 }
-module.exports={contactFields,reviewOnly,selectNationality,openRegistration,readDraft,prepare,requiredFields,afterReview}
+module.exports={phoneIssue,contactFields,reviewOnly,selectNationality,openRegistration,readDraft,prepare,requiredFields,afterReview}
