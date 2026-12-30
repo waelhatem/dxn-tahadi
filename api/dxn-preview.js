@@ -23,10 +23,15 @@ module.exports=async(req,res)=>{
   await page.getByRole('button',{name:'I have read and understand, Continue',exact:true}).click()
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
-  const result=await worker.prepare(page,{market:'IRAQ',sponsorNo:String(req.body.sponsor),fullName:'Test Applicant',birth:'1990-05-15',gender:'ذكر',nationality:'IRAQI',lang:'English',en:'Al Hussein District, Street 15, House 24, Al Zubair, Basra',city:'Basra',region:'Basra',zip:'61006'})
+  const draft={market:'IRAQ',sponsorNo:String(req.body.sponsor),fullName:'Test Applicant',birth:'1990-05-15',gender:'ذكر',nationality:'IRAQI',lang:'English',en:'Al Hussein District, Street 15, House 24, Al Zubair, Basra',city:'Basra',region:'Basra',zip:'61006'}
+  const ticket=require('../registration-agent/ticket.cjs').begin(draft)
+  const result=await worker.prepare(page,draft)
   if(result.stage!=='stopped_before_continue')return res.json({stage:result.stage})
+  stage='password'
+  const matched=await ticket.fill(page)
+  if(!matched)result.needsReview.push('password')
   stage='capture'
-  const shot=await page.screenshot({type:'jpeg',quality:72,fullPage:true,mask:[page.locator('input[name="sponsorCode"],input[name="sponsorName"]')]})
+  const shot=await page.screenshot({type:'jpeg',quality:72,fullPage:true,mask:[page.locator('input[type=password],input[name="sponsorCode"],input[name="sponsorName"]')]})
   return res.json({stage:result.stage,state:result.stateMode,missing:result.needsReview,image:shot.toString('base64')})
  }catch(e){return res.status(502).json({stage})}
  finally{clearTimeout(timer);if(browser)await browser.close().catch(()=>{});busy=false}
