@@ -151,7 +151,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <p><a href="https://eworld.dxn2u.com/auth/register/distributor/" target="_blank" rel="noopener noreferrer">قراءة تعليمات الطلب والاتفاقية في DXN</a></p>
 <label><input type="checkbox" required style="width:20px;height:20px"> قرأت التعليمات وفهمتها وأرغب في فتح النموذج للاختبار.</label>
 <button id="runTest" style="background:#006653;color:white;width:100%;padding:15px;border-radius:16px;font:inherit;margin-top:16px">تشغيل الوكيل على DXN</button>
-<p role="status" id="report"></p><img hidden id="proof" style="width:100%" alt="لقطة من نموذج الشركة قبل الإرسال">
+<p role="status" id="report"></p><div style="background:#edf7f3;border-radius:16px;padding:14px"><b>حالة تفعيل الحساب</b><div id="activationLive" role="status">غير متاحة قبل صدور رقم عضوية حقيقي</div></div><img hidden id="proof" style="width:100%" alt="لقطة من نموذج الشركة قبل الإرسال">
 </form></dialog>
 <dialog id="dxnDraft" dir="rtl" aria-labelledby="draftTitle">
 <header><button type="button" aria-label="إغلاق ومسح المسودة" data-close>×</button><b id="draftTitle">تسجيل عضوية جديدة</b><img id="phasePic" alt=""></header>
@@ -186,7 +186,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div class="row"><small>دولة التسجيل</small><span id="marketValue"></span></div>
 <div class="row"><small>رقم الراعي</small><bdi id="sponsorValue"></bdi></div>
 <div class="row"><small>رقم العضوية</small><bdi id="codeValue"></bdi></div>
-<div class="key"><small>كلمة مرور تجريبية</small><div class="row"><bdi id="secret"></bdi><button type="button" id="reveal" aria-controls="secret"></button></div></div></div>
+<div class="row"><small>حالة التفعيل</small><b id="activationTicket"></b></div><div class="key"><small>كلمة مرور تجريبية</small><div class="row"><bdi id="secret"></bdi><button type="button" id="reveal" aria-controls="secret"></button></div></div></div>
 <p role="status"></p><p id="checkResult" hidden></p><details id="dataReview" open><summary>مراجعة بيانات التسجيل</summary><div data-summary></div></details></section>
 
 <footer><button type="button" data-back>السابق</button><button type="submit">التالي</button><button id="done" type="button" hidden>مسح وإنهاء</button></footer>
@@ -436,7 +436,11 @@ function checkProfile(){
   return ok
  }finally{local.reset();local.replaceChildren()}
 }
+function showActivation(el,state){
+ el.textContent=({unissued:'لم تصدر عضوية حقيقية',demo:'تذكرة تجريبية بلا حساب',pending:'بانتظار التفعيل عبر البريد الإلكتروني',active:'مفعّل بتأكيد DXN',unknown:'تعذّر التحقق من التفعيل'})[state]||'تعذّر التحقق من التفعيل'
+}
 function drawTicket(){
+ showActivation($('#activationTicket'),ticket?.code?.startsWith('DEMO-')?'demo':'unissued')
  if(!ticket)ticket={ref:'T-'+crypto.randomUUID().slice(0,8).toUpperCase(),key:newPassword(),code:''}
  const values={ref:ticket.ref, applicant:a.fullName.value,mail:a.email.value,marketValue:a.market.value,sponsorValue:a.sponsorNo.value,codeValue:ticket.code||'بانتظار المحاكاة'}
  for(const [id,value] of Object.entries(values))$('#'+id).textContent=value
@@ -535,6 +539,7 @@ $('#probe').onsubmit=async event=>{
  try{
  const response=await fetch('/api/dxn-preview',{method:'POST',headers:{'Content-Type':'application/json','X-Draft-Test':'1'},body:JSON.stringify({read:true,sponsor:$('#sponsorTest').value})})
  const result=await response.json()
+ showActivation($('#activationLive'),result.activationStatus||'unissued')
  if(result.stage==='stopped_before_continue'&&result.image){
  report.textContent='تم التحقق من الراعي وتعبئة الحقول التجريبية. توقف الوكيل قبل المتابعة. '+(result.state==='dash_only'?'اختار الشرطة للمحافظة. ':'')+(result.missing.length?'حقول تحتاج مراجعة: '+result.missing.join('، '):'')
  proof.src='data:image/jpeg;base64,'+result.image;proof.hidden=false
