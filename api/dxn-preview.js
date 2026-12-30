@@ -17,14 +17,20 @@ module.exports=async(req,res)=>{
   stage='launch'
   browser=await chromium.launch({args:binary.args,executablePath:await binary.executablePath(),headless:true,timeout:12000})
   timer=setTimeout(()=>browser.close().catch(()=>{}),38000)
-  const page=await browser.newPage({locale:'en-US',serviceWorkers:'block'})
+  const page=await browser.newPage({viewport:{width:1440,height:1400},locale:'en-US',serviceWorkers:'block'})
   page.setDefaultTimeout(11000)
   page.setDefaultNavigationTimeout(15000)
   stage='open'
   await worker.openRegistration(page)
   stage='intro'
-  if(probe){await page.getByRole("button",{name:/I have read and understand/i}).waitFor({timeout:11000});return res.json({stage:"intro_visible"})}
-  await page.getByRole('button',{name:/^I have read and understand,?\s*Continue$/i}).click()
+  const enter=page.getByRole('button',{name:/I have read and understand/i})
+  await enter.waitFor({timeout:15000})
+  const cookies=page.getByRole('button',{name:'I Agree',exact:true})
+  if(await cookies.isVisible()&&await page.getByText(/This website uses cookies/).isVisible())await cookies.click({timeout:3000})
+  await enter.evaluate(el=>el.scrollIntoView({block:'center'}))
+  await enter.click({trial:true,timeout:5000})
+  if(probe)return res.json({stage:'intro_clickable'})
+  await enter.click({timeout:5500})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
   const draft=x?{...x,sponsorNo:String(req.body.sponsor)}:{market:'IRAQ',sponsorNo:String(req.body.sponsor),fullName:'Test Applicant',birth:'1990-05-15',gender:'ذكر',nationality:'IRAQI',lang:'English',en:'Al Hussein District, Street 15, House 24, Al Zubair, Basra',city:'Basra',region:'Basra',zip:'61006'}
