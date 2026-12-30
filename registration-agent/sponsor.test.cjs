@@ -23,3 +23,24 @@ require('node:test')('sponsor controls do not redirect to verified code',async()
  assert.equal((await scan())[0].key,'sponsorNo')
  }finally{await b.close()}
 })
+require('node:test')('residence drives dial code and review is read only',async()=>{
+ const {contactFields,reviewOnly}=require('./agent.cjs')
+ const b=await chromium.launch(process.env.TEST_CHROME?{executablePath:process.env.TEST_CHROME}:{})
+ try{
+ const p=await b.newPage()
+ await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:`<h1>New Distributor Registration Form</h1><span>Review</span>
+ <button role=combobox onclick="document.querySelector('div').hidden=false">IRAQ +964</button>
+ <div hidden role=option onclick="document.querySelector('button').innerText=this.innerText;this.hidden=true">SYRIAN ARAB REPUBLIC +963</div>
+ <input name=sponsorCode value="111111111"><input name=sponsorName value="Sponsor"><input name=fullName value="Test Applicant">
+ <input name=icPassportNo><input name=mobileNo><input name=email>
+ <button onclick="window.clicks=1;document.body.innerHTML='Review Sponsor Code Full Name Terms and Conditions <button onclick=window.clicks++>Continue</button>'">Continue</button>`}))
+ await p.goto('https://eworld.dxn2u.com/auth/register/distributor/')
+ const c={residence:'SY',phone:'+963900000000',email:'test@example.com',ic:'TEST123'}
+ const draft={market:'IRAQ',sponsorNo:'111111111',fullName:'Test Applicant'}
+ assert.equal(await contactFields(p,c),undefined)
+ assert.equal(await p.locator('[name=mobileNo]').inputValue(),'900000000')
+ assert.equal((await reviewOnly(p,draft,'Sponsor',{...c,phone:'+9647700000000'})).keys[0],'phone')
+ assert.equal((await reviewOnly(p,draft,'Sponsor',c)).stage,'review_reached')
+ assert.equal(await p.evaluate(()=>window.clicks),1)
+ }finally{await b.close()}
+})
