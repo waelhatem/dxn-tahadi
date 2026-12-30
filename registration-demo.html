@@ -175,7 +175,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <label><input id="agree" type="checkbox"> قرأت التعليمات وفهمتها وأرغب في اختبار تعبئة النموذج.</label>
 <small>يبقى رقم الهوية والهاتف والبريد على جهازك. يتوقف الاختبار قبل إنشاء العضوية.</small>
 </section>
-<p id="notice" role="alert"></p><img hidden id="proof" style="width:100%" alt="نتيجة الاختبار">
+<section id="purchaseChoice" hidden>
+<h3>كيف تريد إكمال العضوية؟</h3>
+<p id="whichMarket"></p>
+<button type="button" id="skipOrder">إكمال العضوية دون شراء</button>
+<button type="button" id="openOrder">فتح قائمة الشراء</button>
+<p id="orderNote" role="status">معاينة فقط. لا يصدر رقم عضوية ولا يُرسل طلب شراء.</p>
+<div id="productList"></div>
+</section><p id="notice" role="alert"></p><img hidden id="proof" style="width:100%" alt="نتيجة الاختبار">
 <footer><button type="button" data-back>السابق</button><button type="submit">التالي</button></footer>
 <small>نسخة تجريبية • استخدم بيانات وهمية فقط</small>
 </form></dialog></main>
@@ -186,6 +193,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #review button{display:block;width:100%;color:#164c42;background:#eff8f5;text-align:right;border-radius:12px;padding:10px 15px;margin:7px 0;overflow-wrap:anywhere}
 #review bdi{display:block;font-size:17px;font-weight:bold}#review small{color:#47665e}
 #dxnDraft footer+small{display:block;text-align:center;margin-top:16px}
+#purchaseChoice button{display:block;width:100%;padding:16px 8px;margin:12px 0;background:#e5f4ed;color:#064a3f;border:1px solid #90c5ae;border-radius:16px;font-weight:800;font-size:18px}
+#purchaseChoice button[aria-pressed=true]{background:#006553;color:white}
+#orderNote{font-size:16px;line-height:1.8}
 </style><script>
 const $=s=>document.querySelector(s),d=$('#dxnDraft'),f=d.querySelector('form'),a=f.elements,btn=f.querySelector('[type=submit]'),back=$('[data-back]'),out=$('#notice')
 const provinces='Aleppo – حلب|Al-Hasakah – الحسكة|Damascus – دمشق|Daraa – درعا|Deir ez-Zor – دير الزور|Hama – حماة|Homs – حمص|Idlib – إدلب|Latakia – اللاذقية|Quneitra – القنيطرة|Raqqa – الرقة|Rural Damascus / Rif Dimashq – ريف دمشق|Sweida / As-Suwayda – السويداء|Tartus – طرطوس'.split('|')
@@ -380,7 +390,26 @@ const field=k=>a[k==='region'&&sy?'province':k]
 const block=k=>k==='birth'?$('.dob'):field(k).parentElement
 const nameOf=k=>k==='birth'?'تاريخ الميلاد':block(k).firstChild.textContent.replace(' (اختياري)','')
 let returnReview=false,busy=false,serial=0
+const orderPanel=$('#purchaseChoice')
+const optionalShopping=()=>['JO','AE'].includes(nations.get(norm(a.market.value)))
+function chooseOrder(){
+ $('#confirm').hidden=true;orderPanel.hidden=false;btn.hidden=true;out.textContent='';proof.hidden=true
+ $('#whichMarket').textContent='دولة التسجيل · '+a.market.value
+ $('#orderNote').textContent='معاينة فقط. لا يصدر رقم عضوية ولا يُرسل طلب شراء.'
+ for(const el of [$('#skipOrder'),$('#openOrder')])el.setAttribute('aria-pressed','false')
+ $('progress').max=$('progress').value=steps.length+2
+ $('[data-stage]').textContent='خيارات إكمال العضوية'
+ d.scrollTop=0
+}
+for(const el of [$('#skipOrder'),$('#openOrder')])el.onclick=()=>{
+ const shop=el.id==='openOrder'
+ $('#skipOrder').setAttribute('aria-pressed',String(!shop));$('#openOrder').setAttribute('aria-pressed',String(shop))
+ $('#orderNote').textContent=shop?'قائمة المنتجات ورموزها وأسعارها غير متاحة قبل وصول جلسة DXN إلى صفحة الشراء. يمكنك اختبار التعبئة فقط.':'اختُير المسار دون شراء. يتوقف الاختبار قبل إصدار العضوية.'
+ btn.hidden=false;btn.textContent='اختبار التعبئة فقط'
+}
 function show(){
+ orderPanel.hidden=true;btn.hidden=false
+
  cancelLookup()
  const k=steps[i]
  out.textContent='';proof.hidden=true;proof.removeAttribute('src')
@@ -392,7 +421,7 @@ function show(){
  $('#phasePic').src=document.querySelectorAll('.scene img')[Math.floor(i/6)%3].src
  $('progress').max=steps.length+1;$('progress').value=i+1
  $('[data-stage]').textContent='الخطوة '+(i+1)+' من '+(steps.length+1)
- btn.textContent=!k?'اختبار التعبئة على DXN':returnReview||i===steps.length-1?'مراجعة البيانات':'التالي'
+ btn.textContent=!k?(optionalShopping()?'خيارات إكمال العضوية':'اختبار التعبئة على DXN'):returnReview||i===steps.length-1?'مراجعة البيانات':'التالي'
  if(k){
  const panel=block(k);panel.hidden=false
  for(const t of panel.querySelectorAll('input,select'))t.disabled=false
@@ -417,7 +446,7 @@ function reset(){
  a.birth.value='';country();locate();i=0;summary.replaceChildren();show()
 }
 function openDxnDraft(){reset();d.showModal()}
-back.onclick=()=>{if(!busy&&i){i--;returnReview=false;show()}}
+back.onclick=()=>{if(!busy&&!orderPanel.hidden){show();return}if(!busy&&i){i--;returnReview=false;show()}}
 $('[data-close]').onclick=()=>d.close()
 d.onclose=reset;window.onpagehide=()=>{d.close();reset()}
 function validate(k){
@@ -448,14 +477,19 @@ async function preview(){
  else out.textContent='توقف الاختبار. '+result.labels.join('، ')+(result.withheld?' تبقى الهوية وبيانات التواصل خارج الاختبار.':'')
  }else if(result.stage==='stopped_before_continue'&&result.image){
  proof.src='data:image/jpeg;base64,'+result.image;proof.hidden=false;out.textContent='انتهى اختبار التعبئة دون إنشاء عضوية.'
- }else out.textContent=({busy:'انتظر دقيقة ثم أعد المحاولة.',sponsor_unconfirmed:'لم يُرجع DXN اسم الراعي. راجع رقم العضوية.',country_unconfirmed:'لم نجد دولة التسجيل في قائمة DXN.',fresh_form_required:'لم يجهز حقل اسم الراعي في DXN.',code_unconfirmed:'تعذرت تعبئة رقم الراعي.',sponsor_changed:'تغيّرت بيانات الراعي أثناء الاختبار.',invalid_draft:'راجع تنسيق البيانات قبل المتابعة.',http_403:'تعذر التحقق من جلسة الاختبار. أعد فتح النسخة التجريبية.'})[result.stage]||'توقف الاختبار عند '+({runtime:'تحميل المتصفح',launch:'تشغيل المتصفح',open:'فتح موقع DXN',intro:'فتح تعليمات التسجيل',profile:'تحميل نموذج التسجيل',country:'اختيار الدولة',sponsor:'التحقق من الراعي',applicant:'تعبئة بيانات العضو',gender:'اختيار الجنس',nationality:'اختيار الجنسية',birth:'إدخال تاريخ الميلاد',state:'اختيار المحافظة',language:'اختيار اللغة',password:'تعبئة كلمة المرور',requirements:'فحص الحقول المطلوبة',capture:'التقاط صورة النتيجة'}[result.stage]||'الاتصال بالخادم')+(result.reason==='timeout'?' بسبب انتهاء مهلة الانتظار':'')+' ('+result.stage+'). لم تُنشأ عضوية.'
+ }else out.textContent=({busy:'انتظر دقيقة ثم أعد المحاولة.',sponsor_unconfirmed:'لم يُرجع DXN اسم الراعي. راجع رقم العضوية.',country_unconfirmed:'لم نجد دولة التسجيل في قائمة DXN.',fresh_form_required:'لم يجهز حقل اسم الراعي في DXN.',code_unconfirmed:'تعذرت تعبئة رقم الراعي.',sponsor_changed:'تغيّرت بيانات الراعي أثناء الاختبار.',invalid_draft:'راجع تنسيق البيانات قبل المتابعة.',http_403:'تعذر التحقق من جلسة الاختبار. أعد فتح النسخة التجريبية.'})[result.stage]||'توقف الاختبار عند '+({runtime:'تحميل المتصفح',launch:'تشغيل المتصفح',open:'فتح موقع DXN',intro_click:'متابعة تعليمات التسجيل',wait_intro:'تحميل تعليمات التسجيل',intro:'فتح تعليمات التسجيل',profile:'تحميل نموذج التسجيل',country:'اختيار الدولة',sponsor:'التحقق من الراعي',applicant:'تعبئة بيانات العضو',gender:'اختيار الجنس',nationality:'اختيار الجنسية',birth:'إدخال تاريخ الميلاد',state:'اختيار المحافظة',language:'اختيار اللغة',password:'تعبئة كلمة المرور',requirements:'فحص الحقول المطلوبة',capture:'التقاط صورة النتيجة'}[result.stage]||'الاتصال بالخادم')+(result.reason==='timeout'?' بسبب انتهاء مهلة الانتظار':'')+' ('+result.stage+'). لم تُنشأ عضوية.'
  }catch{if(token===serial)out.textContent='تعذّر الاتصال بخدمة الاختبار.'}
- finally{if(token===serial){busy=false;btn.disabled=back.disabled=agree.disabled=false;if(!steps[i])btn.textContent='اختبار التعبئة على DXN';out.scrollIntoView({block:'center'})}}
+ finally{if(token===serial){busy=false;btn.disabled=back.disabled=agree.disabled=false;if(!steps[i])btn.textContent=orderPanel.hidden?'اختبار التعبئة على DXN':'اختبار التعبئة فقط';out.scrollIntoView({block:'center'})}}
 }
 f.onsubmit=async event=>{
  event.preventDefault()
  if(busy||pending)return
  const k=steps[i]
+ if(!k&&optionalShopping()&&orderPanel.hidden){
+  if(!agree.checked){out.textContent='اقرأ التعليمات وأكّد رغبتك في الاختبار.';agree.focus();return}
+  return chooseOrder()
+ }
+ if(!k&&!orderPanel.hidden&&btn.hidden)return
  if(!k)return preview()
  if(!validate(k))return
  if(k==='area'&&suggest()&&!out.textContent){out.textContent='راجع ترتيب المحافظة والمنطقة أو اضغط التالي للإبقاء عليهما.';return}
