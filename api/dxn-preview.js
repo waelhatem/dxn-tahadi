@@ -45,20 +45,7 @@ module.exports=async(req,res)=>{
    await retail.waitFor({state:'hidden',timeout:4000})
   }
   stage='intro_click'
-  await enter.click({trial:probe&&req.query.field!=="gender",timeout:14000})
-  if(probe&&req.query.field==='gender'){
-  await page.getByText('-- Select Country --',{exact:true}).click()
-  await page.getByRole('option',{name:'IRAQ',exact:true}).click()
-  await page.locator('input[name=sponsorCode]:visible').waitFor()
-  const results=[]
-  for(const value of ['أنثى','ذكر','أنثى']){
-   const chosen=await worker.selectGender(page,value)
-   const verified=await worker.selectGender(page,value,true)
-   const pending=await worker.requiredFields(page,{gender:value,sponsorNo:''},'')
-   results.push({chosen,verified,blocked:pending.some(x=>x.key==='gender')})
-  }
-  return res.json(results)
-  }
+  await enter.click({trial:probe,timeout:14000})
   if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
