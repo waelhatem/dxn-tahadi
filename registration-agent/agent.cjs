@@ -25,6 +25,28 @@ async function readDraft(source, trustedOrigin){
  }
  return result
 }
+async function selectNationality(page,raw){
+ guard(page)
+ const input=clean(raw)
+ const nat=nationalities[input]||input
+ if(!nat)return false
+ const trigger=page.getByText('-- Select Nationality --',{exact:true})
+ const selected=page.getByRole('button',{name:nat,exact:true}).filter({visible:true})
+ if(await trigger.count()===0&&await selected.count()===1)return true
+ await trigger.click({timeout:6500})
+ const dialog=page.getByRole('dialog').filter({has:page.getByRole('combobox')})
+ await dialog.getByRole('combobox').fill(nat,{timeout:5500})
+ const candidate=dialog.getByText(nat,{exact:true}).filter({visible:true})
+ if(!await candidate.waitFor({state:'visible',timeout:5500}).then(()=>true,()=>false)){
+   await page.keyboard.press('Escape')
+   return false
+ }
+ guard(page)
+ await candidate.click({timeout:5000})
+ await dialog.waitFor({state:'hidden',timeout:5000})
+ guard(page)
+ return selected.waitFor({state:'visible',timeout:4500}).then(()=>true,()=>false)
+}
 async function prepare(page,draft,step=()=>{}){
  guard(page)
  const code=digits(draft.sponsorNo).trim()
@@ -81,16 +103,7 @@ async function prepare(page,draft,step=()=>{}){
   if(!await pick(gender)||await combo(gender).count()!==1)missing.add('gender')
  }
  step('nationality')
- const nat=nationalities[clean(draft.nationality)]||clean(draft.nationality)
- if(nat){
-  await click(exact('-- Select Nationality --'))
-  const dialog=page.getByRole('dialog')
-  await dialog.getByRole('combobox').fill(nat,{timeout:4000})
-  const candidate=dialog.getByText(nat,{exact:true})
-  if(await candidate.waitFor({state:'visible',timeout:2500}).then(()=>true,()=>false)){await click(candidate)}
-  else await page.keyboard.press('Escape')
- }
- if(nat&&await exact(nat).count()!==1)missing.add('nationality')
+ if(draft.nationality&&!await selectNationality(page,draft.nationality))missing.add('nationality')
  step('birth')
  const date=new Date(draft.birth+'T00:00:00Z')
  if(!Number.isFinite(+date)||date.toISOString().slice(0,10)!==draft.birth||date>Date.now())missing.add('birth')
@@ -148,7 +161,7 @@ async function requiredFields(page,draft,verifiedName){
    const required=c.required||c.getAttribute('aria-required')==='true'||star||/[*＊]/.test(title)||field?.querySelector('[data-required=true],.required')
    const invalid=c.getAttribute('aria-invalid')==='true'||c.validity?.valid===false
    const check=c.type==='checkbox'||c.getAttribute('role')==='checkbox'
-   const v=String(c.value||c.innerText||'').trim()
+   const v=String(c.tagName==='BUTTON'?(c.innerText||c.value||''):(c.value||c.innerText||'')).trim()
    const empty=check?!(c.checked||c.getAttribute('aria-checked')==='true'):c.type==='radio'?!controls.some(t=>t.type==='radio'&&t.name===c.name&&t.checked):!v||c.hasAttribute('data-placeholder')||/^(-+\s*)?(select|choose|اختر)\b/i.test(v)
    if(!invalid&&!(required&&(empty||(!genderProvided&&/^(male|female)$/i.test(v)))))continue
    const name=((c.name||'')+' '+title).toLowerCase()
@@ -195,4 +208,4 @@ async function afterReview(page,receipt){
  if(skip.length===1&&buy)return {stage:'purchase_choice',afterReview:true}
  return {stage:'unconfirmed_after_review'}
 }
-module.exports={openRegistration,readDraft,prepare,requiredFields,afterReview}
+module.exports={selectNationality,openRegistration,readDraft,prepare,requiredFields,afterReview}
