@@ -83,3 +83,30 @@ require('node:test')('state supports preselected dash, dash list and named optio
  assert.equal(await selectState(p,'Basra','SYRIA'),null)
  }finally{await b.close()}
 })
+
+require('node:test')('review compares labeled fields, excludes secrets, never presses purchase or agreement',async()=>{
+ const {inspectReview,afterReview}=require('./agent.cjs')
+ const b=await chromium.launch(process.env.TEST_CHROME?{executablePath:process.env.TEST_CHROME}:{})
+ try{
+ const p=await b.newPage()
+ await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<main>Review<br>Full Name<br>Test Applicant<br>Sponsor Code: 111111111<br>Mobile No: +964 7700000000<br>E-mail: other@example.com<br>IC No. / Passport No: ***123<br>Birth Date: 15/05/1990<br><label><input type=checkbox>I agree to the terms</label><button>Continue</button></main>'}))
+ await p.goto('https://eworld.dxn2u.com/auth/register/distributor/')
+ const draft={market:'IRAQ',sponsorNo:'111111111',fullName:'Test Applicant',birth:'1990-05-15',email:'test@example.com'}
+ const result=await inspectReview(p,draft,'Sponsor',{email:draft.email,ic:'TEST123',phone:'+9647700000000'})
+ assert.deepEqual(result.checks,{market:'unknown',sponsorNo:'match',sponsorName:'unknown',fullName:'match',birth:'match',ic:'unknown',phone:'match',email:'different'})
+ assert.equal(result.declaration,'I agree to the terms')
+ assert(!JSON.stringify(result).includes('@'))
+ assert(!await p.locator('input').isChecked())
+ assert.equal((await afterReview(p)).stage,'unconfirmed_after_review')
+ await p.setContent('<button>Continue without purchase</button><button>Shop now</button>')
+ assert.equal((await afterReview(p)).stage,'purchase_choice')
+ const ticket=require('./ticket.cjs').begin(draft)
+ const receipt={stage:'completed',code:'222222222',email:draft.email,sponsorName:'Sponsor',sponsorCode:draft.sponsorNo}
+ assert.throws(()=>ticket.record({...receipt,code:''}))
+ assert.equal((await afterReview(p,receipt)).stage,'completed')
+ const record=ticket.record(receipt)
+ assert.equal(record.activationStatus,'pending')
+ assert.equal(record.status,'not_delivered')
+ assert.equal(ticket.record(receipt).id,record.id)
+ }finally{await b.close()}
+})
