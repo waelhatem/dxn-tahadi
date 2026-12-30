@@ -31,7 +31,7 @@ async function selectNationality(page,raw){
  const nat=nationalities[input]||input
  if(!nat)return false
  const trigger=page.getByText('-- Select Nationality --',{exact:true})
- const selected=page.getByRole('button',{name:nat,exact:true}).filter({visible:true})
+ const selected=page.locator('button:visible').and(page.getByText(nat,{exact:true}).locator('xpath=ancestor-or-self::button[1]'))
  if(await trigger.count()===0&&await selected.count()===1)return true
  await trigger.click({timeout:6500})
  const dialog=page.getByRole('dialog').filter({has:page.getByRole('combobox')})
