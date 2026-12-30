@@ -80,7 +80,7 @@ module.exports=async(req,res)=>{
   }
   if(review){
    stage='review_click'
-   return res.json(await worker.reviewOnly(page,draft,result.sponsorName,c))
+   return res.json(await worker.reviewOnly(page,{...draft,reviewState:result.stateMode==='dash_only'?'-':draft.region},result.sponsorName,c))
   }
   stage='capture'
   const shot=await page.screenshot({type:'jpeg',quality:72,fullPage:true,mask:[page.locator('input[type=password],input[name="sponsorCode"],input[name="sponsorName"]')]})
