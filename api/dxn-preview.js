@@ -45,7 +45,19 @@ module.exports=async(req,res)=>{
    await retail.waitFor({state:'hidden',timeout:4000})
   }
   stage='intro_click'
-  await enter.click({trial:probe,timeout:14000})
+  await enter.click({trial:probe&&req.query.field!=="sponsor",timeout:14000})
+  if(probe&&req.query.field==='sponsor'){
+  await page.getByText('-- Select Country --',{exact:true}).click()
+  await page.getByRole('option',{name:'IRAQ',exact:true}).click()
+  const input=page.locator('input[name=mobileNo]:visible')
+  await input.waitFor()
+  const rows=[]
+  for(const value of ['7700000000','07700000000']){
+    await input.fill(value);await input.blur();await page.waitForTimeout(400)
+    rows.push(await input.evaluate(e=>[e.value.replace(/\d/g,'#'),e.maxLength,e.pattern,e.validity.valid,e.getAttribute('aria-invalid'),e.closest('[data-slot=form-item]')?.innerText.replace(/\d/g,'#').slice(0,140)]))
+  }
+  return res.json(rows)
+  }
   if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
