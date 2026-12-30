@@ -56,7 +56,10 @@ module.exports=async(req,res)=>{
     await input.fill(value);await input.blur();await page.waitForTimeout(400)
     rows.push(await input.evaluate(e=>[e.value.replace(/\d/g,'#'),e.maxLength,e.pattern,e.validity.valid,e.getAttribute('aria-invalid'),e.closest('[data-slot=form-item]')?.innerText.replace(/\d/g,'#').slice(0,140)]))
   }
-  return res.json(rows)
+  const c={ic:'TEST12345',phone:'+9647700000000',email:'test@example.com',residence:'IQ'}
+  const issue=await worker.contactFields(page,c)
+  const pending=await worker.requiredFields(page,{gender:'ذكر',sponsorNo:''},'')
+  return res.json({issue,keys:pending.map(r=>r.key),verify:await worker.contactFields(page,c,true),equal:await input.inputValue()==='7700000000'})
   }
   if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
