@@ -1,0 +1,14 @@
+const {begin}=require('./ticket.cjs'),assert=require('node:assert/strict')
+const t=begin({fullName:'Test Applicant',market:'IRAQ',email:'test@example.com',sponsorNo:'111111111'})
+const receipt={stage:'completed',email:'test@example.com',sponsorName:'Sponsor',sponsorCode:'111111111',code:'222222222'}
+assert.throws(()=>t.record({...receipt,code:'DEMO-123'}))
+assert.throws(()=>t.record({...receipt,email:'other@example.com'}))
+const field=()=>({v:'',async inputValue(){return this.v},async fill(v){this.v=v},async isEditable(){return true}})
+const a=field(),b=field()
+;(async()=>{
+assert.ok(await t.fill({url:()=>'https://eworld.dxn2u.com/auth/register/distributor/',locator:()=>({count:()=>2,first:()=>a,last:()=>b})}))
+const row=t.record(receipt)
+assert.equal(row.password,a.v);assert.equal(a.v,b.v);assert.match(a.v,/^[A-Z]{3}[a-z]{3}\d{3}$/)
+assert.equal(row,t.record(receipt));assert.throws(()=>t.record({...receipt,code:'333333333'}))
+assert.equal(JSON.stringify(t),'{}')
+})()
