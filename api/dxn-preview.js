@@ -45,22 +45,7 @@ module.exports=async(req,res)=>{
    await retail.waitFor({state:'hidden',timeout:4000})
   }
   stage='intro_click'
-  await enter.click({trial:probe&&req.query.field!=="sponsor",timeout:14000})
-  if(probe&&req.query.field==='sponsor'){
-  await page.getByText('-- Select Country --',{exact:true}).click()
-  await page.getByRole('option',{name:'IRAQ',exact:true}).click()
-  const input=page.locator('input[name=mobileNo]:visible')
-  await input.waitFor()
-  const rows=[]
-  for(const value of ['7700000000','07700000000']){
-    await input.fill(value);await input.blur();await page.waitForTimeout(400)
-    rows.push(await input.evaluate(e=>[e.value.replace(/\d/g,'#'),e.maxLength,e.pattern,e.validity.valid,e.getAttribute('aria-invalid'),e.closest('[data-slot=form-item]')?.innerText.replace(/\d/g,'#').slice(0,140)]))
-  }
-  const c={ic:'TEST12345',phone:'+9647700000000',email:'test@example.com',residence:'IQ'}
-  const issue=await worker.contactFields(page,c)
-  const pending=await worker.requiredFields(page,{gender:'ذكر',sponsorNo:''},'')
-  return res.json({issue,keys:pending.map(r=>r.key),verify:await worker.contactFields(page,c,true),equal:await input.inputValue()==='7700000000'})
-  }
+  await enter.click({trial:probe,timeout:14000})
   if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
@@ -89,6 +74,7 @@ module.exports=async(req,res)=>{
   if(pending.length){
    const withheld=review?[]:pending.filter(r=>['ic','phone','email'].includes(r.key))
    const required=pending.filter(r=>!withheld.includes(r))
+   if(required.length===1&&required[0].key==='phone')return res.json(await worker.phoneIssue(page,'pending'))
    if(required.length)return res.json({stage:'needs_fields',keys:[...new Set(required.map(r=>r.key))],labels:[...new Set(required.map(r=>r.label))],withheld:!!withheld.length})
   }
   if(review){
