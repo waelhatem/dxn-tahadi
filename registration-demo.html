@@ -39,7 +39,9 @@ body{font:16px/1.65 system-ui;background:#edf6f2;color:#113e37;margin:0;padding:
 <label>العنوان بالعربية أو الإنجليزية<input name="address" required maxlength="220" placeholder="الحي، الشارع، رقم المنزل"></label>
 <label>العنوان الإنجليزي للمراجعة<input name="en" required dir="ltr" maxlength="400"></label>
 <p>اقتراح محلي قابل للتصحيح. راجع تهجئة الأسماء قبل المتابعة.</p>
-<label>الرمز البريدي إن عُرف<input name="zip" dir="ltr" maxlength="16"></label>
+<label>الرمز البريدي<input name="zip" dir="ltr" maxlength="16" placeholder="إن كان معروفاً"></label>
+<div><input type="checkbox" id="noPost"> <span>الدولة لا تستخدم رمزاً بريدياً</span></div>
+<p id="postHint">إذا كنت لا تعرف الرمز فاترك الحقل فارغاً.</p>
 <label>الهاتف مع مفتاح الدولة<input name="phone" type="tel" dir="ltr" required maxlength="24" placeholder="+964…" title="أدخل مفتاح الدولة مع الرقم"></label>
 <label>البريد الإلكتروني للتفعيل<input name="email" type="email" dir="ltr" required maxlength="254"></label><label>اللغة المفضلة<select required name="lang"><option>English</option><option>العربية</option></select></label></section>
 <section hidden><h3>مراجعة مسودة التسجيل</h3><div data-summary></div><p>المستفيد غير محدد. لا تُطلب كلمة مرور حقيقية في التجربة.</p><div><input type="checkbox" id="shopTest"> <span>محاكاة ظهور صفحة شراء بعد المراجعة</span></div><p role="status"></p></section>
@@ -54,7 +56,18 @@ provinces.forEach(p=>{let [en,ar]=p.split(' – ');latin[ar]=en.split(' / ')[0]}
 const alphabet='ءآأإابتثجحخدذرزسشصضطظعغفقكلمنهويةىؤئ'.split('')
 const sounds='-,A,A,I,a,b,t,th,j,h,kh,d,dh,r,z,s,sh,s,d,t,z,a,gh,f,q,k,l,m,n,h,w,y,a,a,u,i'.split(',')
 function convert(s){return s.replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16).replace(/،/g,',').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[ء-ي]+/g,w=>latin[w]||[...w].map(c=>sounds[alphabet.indexOf(c)]||'').join('').replace(/^./,c=>c.toUpperCase()))}
-let i=0,sy=false
+let i=0,sy=false,oldZip=''
+const noPost=$('#noPost')
+noPost.nextElementSibling.onclick=()=>noPost.click()
+function setZip(mode){
+ if(mode==='on')oldZip=a.zip.value
+ a.zip.readOnly=mode==='on'
+ a.zip.value=mode==='on'?'00000':mode==='off'?oldZip:''
+ noPost.checked=mode==='on'
+ if(mode!=='on')oldZip=''
+ $('#postHint').textContent=noPost.checked?'أُدخلت خمسة أصفار تلقائياً.':'إذا كنت لا تعرف الرمز فاترك الحقل فارغاً.'
+}
+noPost.onchange=()=>setZip(noPost.checked?'on':'off')
 function country(){
  let m=a.market.value.trim().toLowerCase()
  sy=/^(سوريا|سورية|الجمهورية العربية السورية|syria|syrian arab republic)$/.test(m)
@@ -69,12 +82,13 @@ function show(){
  sum.textContent=i===3?[...f.querySelectorAll('label')].filter(l=>!l.hidden&&l.lastElementChild.value).map(l=>l.firstChild.textContent+' • '+l.lastElementChild.value).join('\n'):''
  out.textContent='';d.scrollTop=0
 }
-function reset(){f.reset();i=0;for(let t of f.elements)t.setCustomValidity('');sum.textContent='';out.textContent='';country()}
+function reset(){f.reset();setZip("reset");i=0;for(let t of f.elements)t.setCustomValidity('');sum.textContent='';out.textContent='';country()}
 function openDxnDraft(){reset();show();d.showModal()}
 a.birth.max=new Date().toISOString().slice(0,10)
 f.oninput=({target:t})=>{
  t.setCustomValidity('')
  if(['phone','sponsorNo','ic','zip'].includes(t.name))t.value=t.value.replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16)
+ if(t===a.market||t===a.residence)setZip("reset")
  if(t===a.market){country();a.region.value=a.province.value=''}
  if(t===a.city||t===a.address){
  a.en.value=convert([a.address.value,a.city.value].filter(Boolean).join(', '));a.en.setCustomValidity('')
