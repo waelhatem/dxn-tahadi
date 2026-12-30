@@ -276,7 +276,16 @@ function officeMatch(region=a.region.value,area=a.area.value){
  if(['بصره','basra','basrah','albasrah','albasra'].includes(province))province='البصره'
  const rows=offices[Object.keys(offices).find(x=>norm(x)===province)]||[]
 
- let district=norm(area||a.city.value)
+ let district=norm(area.trim()||a.city.value)
+ if(province==='البصره'){
+  const khasib=x=>/^(?:اب[واي]|او)الخصيب$|^(?:abu|abo|abi|abil)(?:al|el)?kh[au]s(?:ee|i)b$/.test(norm(x))
+  if(khasib(district))district='ابوالخصيب'
+  else if(!area.trim()&&['','البصره','بصره','basra','basrah','albasra','albasrah'].includes(district)){
+   const parts=a.address.value.split(/[،,؛/\n-]+/).map(s=>s.trim())
+   const matches=rows.filter(([name])=>parts.some(p=>norm(p)===norm(name)||(norm(name)==='ابوالخصيب'&&khasib(p))))
+   if(matches.length===1)district=norm(matches[0][0])
+  }
+ }
  if(['زبير','zubair','alzubair','azzubayr','zubayr','alzubayr'].includes(district))district='الزبير'
  if(['khoralzubair','khawrazzubayr','khorzubair'].includes(district))district='خورالزبير'
  const hits=rows.filter(([name])=>norm(name)===district)
@@ -376,7 +385,7 @@ f.oninput=({target:t})=>{
  if(['phone','sponsorNo','ic','zip'].includes(t.name))t.value=t.value.replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16)
  if(t===a.zip){cancelLookup();$('#zipAlert').hidden=true}
  if(t===a.market||t===a.residence)country()
- if(['residence','region','province','city','area'].includes(t.name))locate()
+ if(['residence','region','province','city','area'].includes(t.name)||(t.name==='address'&&nation()==='IQ'&&!a.area.value.trim()))locate()
  if(t===a.city||t===a.address||t===a.area){
  a.en.value=convert([a.address.value,a.area.value===a.city.value?"":a.area.value,a.city.value].filter(Boolean).join(', '));a.en.setCustomValidity('')
 
