@@ -59,6 +59,7 @@
     .stat { padding:14px 18px; border:1px solid var(--line); background:#fff; border-radius:15px; }
     .stat b { font-size:25px; display:block; line-height:1.4; }
     .stat span { color:var(--muted); font-size:12px; }
+    #manualPanel.hidden + .records { grid-column:1/-1; }
     .columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); gap:18px; align-items:start; }
     .section-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:13px; }
     .section-head h2 { margin:0; }
@@ -142,7 +143,7 @@
     <div id="backupNotice" class="backup-warning hidden">⚠ لديك تغييرات لم تُصدَّر في نسخة احتياطية مشفرة. بعد كل تسجيل، اضغط «حفظ نسخة احتياطية مشفرة» واحفظ الملف في مكان آمن.</div>
     <div class="stats"><div class="stat"><b id="totalCount">0</b><span>أعضاء جدد في السجل المؤقت</span></div><div class="stat"><b id="pendingCount">0</b><span>بانتظار رقم العضوية</span></div><div class="stat"><b id="unlinkedCount">0</b><span>بانتظار الربط بالمجتمع</span></div></div>
     <div class="columns">
-      <section class="card">
+      <section class="card hidden" id="manualPanel">
         <div class="section-head"><h2 id="formTitle">إضافة عضو جديد</h2><span class="tag gray">الأرقام الإنجليزية فقط</span></div>
         <form id="entryForm" autocomplete="off">
           <div class="grid2">
@@ -170,7 +171,7 @@
         </form>
       </section>
       <section class="card records">
-        <div class="section-head"><h2>سجل العضويات المؤقت</h2><span class="tag amber">غير مزامن مع سجل DXN</span></div>
+        <div class="section-head"><h2>سجل العضويات المؤقت</h2><button type="button" class="btn plain" aria-controls="manualPanel" id="manualAdd">＋ إضافة يدوية</button><span class="tag amber">غير مزامن مع سجل DXN</span></div>
         <div class="searchbar"><label class="label" for="search">بحث باسم العضو أو رقم عضويته أو بريده الإلكتروني أو بيانات الراعي</label><input id="search" type="search" placeholder="اكتب أي اسم أو رقم عضوية للبحث..."><p class="muted" style="margin:7px 1px 0">يمكنك إرفاق صورة «تم التسجيل بنجاح» أثناء إضافة العضو أو من بطاقته لاحقاً؛ تُحفظ الصورة مشفّرة بصورة مستقلة حتى مع زيادة عدد الأعضاء.</p></div>
         <div id="recordsList" class="records-list" aria-live="polite"></div>
       </section>
@@ -520,7 +521,15 @@
   function validateName(name) { return name.length>=3 && name.length<=140; }
   const validCode = code => code==='' || /^[0-9]{5,15}$/.test(code);
   const validPassword = pass => /^[A-Za-z0-9]{9}$/.test(pass) && (pass.match(/[A-Z]/g)||[]).length===3 && (pass.match(/[a-z]/g)||[]).length===3 && (pass.match(/[0-9]/g)||[]).length===3;
-  function resetForm(){resetOcrScan();editingId=null;pendingFormImage=null;$('entryForm').reset();$('newRegistrationImagePreview').classList.add('hidden');$('newRegistrationImagePreviewImg').removeAttribute('src');$('country').value='العراق';$('memberPassword').type='password';$('memberPassword').required=true;$('memberPasswordLabel').textContent='كلمة مرور حساب DXN *';$('passwordHelp').textContent='عند إضافة عضو: 9 خانات بالضبط، 3 أحرف إنجليزية كبيرة و3 صغيرة و3 أرقام. عند التعديل يمكنك إدخال كلمة مرور جديدة من 8 إلى 128 خانة، أو إبقاء المحفوظة كما هي.';$('formTitle').textContent='إضافة عضو جديد';$('saveEntryBtn').textContent='حفظ العضو مشفراً';$('cancelEditBtn').classList.add('hidden');}
+  function showManualPanel(){
+    $('manualAdd').classList.add('hidden');
+    $('manualPanel').classList.remove('hidden');
+    $('cancelEditBtn').classList.remove('hidden');
+    $('cancelEditBtn').textContent='إلغاء';
+    $('manualPanel').scrollIntoView({block:'start'});
+  }
+  $('manualAdd').addEventListener('click',()=>{resetForm();showManualPanel();touch()});
+  function resetForm(){$('manualPanel').classList.add('hidden');$('manualAdd').classList.remove('hidden');resetOcrScan();editingId=null;pendingFormImage=null;$('entryForm').reset();$('newRegistrationImagePreview').classList.add('hidden');$('newRegistrationImagePreviewImg').removeAttribute('src');$('country').value='العراق';$('memberPassword').type='password';$('memberPassword').required=true;$('memberPasswordLabel').textContent='كلمة مرور حساب DXN *';$('passwordHelp').textContent='عند إضافة عضو: 9 خانات بالضبط، 3 أحرف إنجليزية كبيرة و3 صغيرة و3 أرقام. عند التعديل يمكنك إدخال كلمة مرور جديدة من 8 إلى 128 خانة، أو إبقاء المحفوظة كما هي.';$('formTitle').textContent='إضافة عضو جديد';$('saveEntryBtn').textContent='حفظ العضو مشفراً';$('cancelEditBtn').classList.add('hidden');}
   $('cancelEditBtn').addEventListener('click',resetForm);
   $('entryForm').addEventListener('submit',async event=>{
     event.preventDefault();touch();
@@ -861,7 +870,7 @@
       list.appendChild(box);
     }
   }
-  function edit(id){const e=vault.entries.find(x=>x.id===id);if(!e)return;resetOcrScan();pendingFormImage=null;$('newRegistrationImageInput').value='';$('newRegistrationImagePreview').classList.add('hidden');$('newRegistrationImagePreviewImg').removeAttribute('src');editingId=id;$('memberName').value=e.name;$('memberCode').value=e.code;$('country').value=e.country;$('memberEmail').value=e.email||'';$('sponsor').value=e.sponsor;$('sponsorCode').value=e.sponsorCode||'';$('memberPassword').value=e.password;$('memberPassword').required=e.status!=='changed';$('memberPasswordLabel').textContent='كلمة مرور حساب DXN المحفوظة (يمكن استبدالها)';$('passwordHelp').textContent='اكتب كلمة المرور الجديدة من 8 إلى 128 خانة مكان القديمة ثم احفظ. إذا كانت حالة العضو «غيّرها العضو»، اكتب كلمة المرور الحالية المعروفة لتسجيلها من جديد؛ اترك الحقل فارغاً لحذفها.';$('deliveryStatus').value=e.status;$('formTitle').textContent='تعديل سجل العضو';$('saveEntryBtn').textContent='حفظ التغييرات مشفرة';$('cancelEditBtn').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});touch();}
+  function edit(id){const e=vault.entries.find(x=>x.id===id);if(!e)return;resetOcrScan();pendingFormImage=null;$('newRegistrationImageInput').value='';$('newRegistrationImagePreview').classList.add('hidden');$('newRegistrationImagePreviewImg').removeAttribute('src');editingId=id;$('memberName').value=e.name;$('memberCode').value=e.code;$('country').value=e.country;$('memberEmail').value=e.email||'';$('sponsor').value=e.sponsor;$('sponsorCode').value=e.sponsorCode||'';$('memberPassword').value=e.password;$('memberPassword').required=e.status!=='changed';$('memberPasswordLabel').textContent='كلمة مرور حساب DXN المحفوظة (يمكن استبدالها)';$('passwordHelp').textContent='اكتب كلمة المرور الجديدة من 8 إلى 128 خانة مكان القديمة ثم احفظ. إذا كانت حالة العضو «غيّرها العضو»، اكتب كلمة المرور الحالية المعروفة لتسجيلها من جديد؛ اترك الحقل فارغاً لحذفها.';$('deliveryStatus').value=e.status;$('formTitle').textContent='تعديل سجل العضو';$('saveEntryBtn').textContent='حفظ التغييرات مشفرة';showManualPanel();touch();}
   function editPassword(id){edit(id);const field=$('memberPassword');field.type='text';field.focus();field.select();notify('اكتب كلمة مرور حساب DXN الجديدة ثم احفظ التغييرات المشفّرة.');}
   async function erasePassword(id){const e=vault.entries.find(x=>x.id===id);if(!e||!confirm('هل تريد حذف كلمة المرور المحفوظة لـ '+e.name+'؟ سيبقى سجل العضو ورقم عضويته.'))return;try{await commit(v=>{const x=v.entries.find(y=>y.id===id);x.password='';x.status='changed';x.updatedAt=dateISO();});if(editingId===id)resetForm();revealId=null;notify('حُذفت كلمة المرور وبقي سجل العضو.');}catch{notify('تعذر الحذف.',true);}}
   async function deleteEntry(id){
