@@ -1,7 +1,13 @@
 // Server only. Called after verified completion, never by the public test route.
 const {webcrypto:{subtle},randomBytes}=require('node:crypto')
 async function completeRegistration(ticket,receipt,db){
- const e=ticket.record(receipt)
+ const entry=ticket.record(receipt)
+ const e={...entry,source:'agent',joinDate:receipt.joinDate}
+ if(receipt.completionJpeg){
+  const jpeg=receipt.completionJpeg
+  if(!Buffer.isBuffer(jpeg)||jpeg.length>320000||jpeg.readUInt16BE(0)!==0xffd8||jpeg.readUInt16BE(jpeg.length-2)!==0xffd9)throw Error('Invalid completion image')
+  e.registrationImage={dataUrl:'data:image/jpeg;base64,'+jpeg.toString('base64'),addedAt:e.createdAt}
+ }
  if(!/^\d{9}$/.test(e.code)||!/^\d{9}$/.test(e.sponsorCode)||e.code===e.sponsorCode||!/^\d{4}-\d{2}-\d{2}$/.test(receipt.joinDate)||new Date(receipt.joinDate).toISOString().slice(0,10)!==receipt.joinDate)throw Error('Missing registry fields')
  const [key]=await db('GET','/rest/v1/dxn_agent_keys?select=id,spki&limit=1')
  if(!key)throw Error('Inbox not provisioned')
@@ -33,4 +39,17 @@ async function persistCompleted(ticket,receipt){
   return response.json()
  })
 }
-module.exports={completeRegistration,persistCompleted}
+// Invoked only by a verified success-page handler, never for the draft screen.
+async function saveCompletedCard(ticket,receipt,confirmation){
+ if(receipt.stage!=='completed'||!/^\d{9}$/.test(receipt.code)||confirmation.page().url().split('/')[2]!=='eworld.dxn2u.com'||!confirmation.page().url().startsWith('https://'))throw Error('Unconfirmed page')
+ const text=await confirmation.innerText()
+ if(!text.split(/\D+/).includes(receipt.code)||!text.toLowerCase().includes(receipt.email.toLowerCase()))throw Error('Receipt mismatch')
+ const mask=[confirmation.locator('input[type=password]')]
+ let completionJpeg
+ for(const quality of [80,58,38]){
+  completionJpeg=await confirmation.screenshot({type:'jpeg',quality,mask,scale:'css'})
+  if(completionJpeg.length<=320000)break
+ }
+ return persistCompleted(ticket,{...receipt,completionJpeg})
+}
+module.exports={completeRegistration,persistCompleted,saveCompletedCard}
