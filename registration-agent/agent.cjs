@@ -335,6 +335,57 @@ async function reviewOnly(page,draft,sponsorName,c){
  if(state?.bad==='email')return emailIssue(page,'rejected')
  if(state?.bad==='mobileNo')return phoneIssue(page,'rejected')
  if(state?.bad&&Object.hasOwn(contactKeys,state.bad))return need(contactKeys[state.bad])
- return {stage:state?.review?'review_reached':'review_unknown'}
+ if(!state?.review)return {stage:'review_unknown'}
+ return inspectReview(page,draft,sponsorName,c)
 }
-module.exports={emailIssue,selectState,phoneIssue,contactFields,reviewOnly,selectNationality,openRegistration,readDraft,prepare,requiredFields,afterReview}
+
+async function inspectReview(page,draft,sponsorName,c){
+ if(new URL(page.url()).origin!=='https://eworld.dxn2u.com')return {stage:'review_unknown'}
+ const snapshot=await page.evaluate(()=>{
+  const root=document.querySelector('main')||document.body
+  const lines=root.innerText.split(/\n/).map(s=>s.trim()).filter(Boolean)
+  const labels=[...root.querySelectorAll('label,[role=checkbox],input[type=checkbox]')]
+    .filter(e=>e.getClientRects().length&&!e.closest('header,footer,nav,[role=banner]'))
+    .map(e=>e.closest('label')||e.labels?.[0]||e.closest('[data-slot=form-item]')||e.parentElement)
+    .map(e=>e?.innerText?.trim()).filter(s=>s&&s.length<1600&&/I (?:hereby |have |fully )?(?:agree|read|confirm|declare|accept|acknowledge)|أوافق|أقر/.test(s)&&!/cookie|ملفات تعريف/i.test(s))
+  return {lines,labels:[...new Set(labels)]}
+ })
+ const {lines,labels}=snapshot
+ const plain=x=>clean(x).replace(/\s*[,،]\s*/g,',')
+ const number=x=>digits(x).replace(/[+\s()-]/g,'')
+ const entries=[
+ ['market',/^country\b/i,draft.market],
+ ['sponsorNo',/^sponsor (?:code|id)\b/i,draft.sponsorNo,number],
+ ['sponsorName',/^sponsor name\b/i,sponsorName],
+ ['fullName',/^full name\b/i,draft.fullName],
+ ['birth',/^(?:birth date|date of birth)\b/i,draft.birth,x=>x.replace(/^(\d\d)[\/.-](\d\d)[\/.-](\d{4})$/,'$3-$2-$1')],
+ ['gender',/^gender\b/i,({ذكر:'Male',أنثى:'Female'})[draft.gender]],
+ ['nationality',/^nationality\b/i,nationalities[clean(draft.nationality)]||draft.nationality],
+ ['ic',/^(?:IC\s*(?:No\.?)?\s*\/\s*Passport No\.?|Passport No\.?|IC No\.?)/i,c.ic],
+ ['phone',/^mobile (?:number|no\.?)/i,c.phone,number],
+ ['email',/^e-?mail(?: address)?\b/i,c.email],
+ ['en',/^address(?: line 1)?\b(?!\s*(?:line|2|3))/i,draft.en],
+ ['region',/^(?:state(?:\s*\/\s*province)?|province)\b/i,draft.reviewState],
+ ['city',/^city(?:\s*\/\s*town)?\b/i,draft.city],
+ ['zip',/^post(?:al)? code\b/i,draft.zip],
+ ['lang',/^(?:preferred )?language\b/i,draft.lang]
+ ]
+ const checks={}
+ for(const [key,rx,expected,normalize=plain] of entries){
+  if(!expected)continue
+  const values=[]
+  for(let i=0;i<lines.length;i++){
+   if(!rx.test(lines[i]))continue
+   const rest=lines[i].replace(rx,'').replace(/^\s*\*?\s*[:：]?\s*/,'')
+   const value=rest||lines[i+1]
+   if(!value||/^x{3,}/i.test(value)||entries.some(([,pattern])=>pattern.test(value)&&pattern!==rx)||/[*•…]/.test(value))continue
+   values.push(normalize(value))
+  }
+  const unique=[...new Set(values)]
+  checks[key]=unique.length!==1?'unknown':unique[0]===normalize(expected)?'match':'different'
+ }
+ // Only return the short public declaration. Never include raw review rows or field values.
+ const declaration=labels.length===1&&[draft.fullName,sponsorName,c.ic,c.email].filter(Boolean).every(v=>!plain(labels[0]).includes(plain(v)))&&!/password|passport|@|\d{5}|sponsor code/i.test(labels[0])?labels[0]:''
+ return {stage:'review_reached',checks,declaration}
+}
+module.exports={inspectReview,emailIssue,selectState,phoneIssue,contactFields,reviewOnly,selectNationality,openRegistration,readDraft,prepare,requiredFields,afterReview}
