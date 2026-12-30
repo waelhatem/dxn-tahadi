@@ -28,13 +28,15 @@ module.exports=async(req,res)=>{
   stage="wait_intro"
 
   stage='intro_click'
-  const switchStore=page.getByRole('alertdialog').filter({hasText:/Switch Country/i}).filter({hasText:/switch to the store/i})
-  let dismissed=false
-  await page.addLocatorHandler(switchStore,async()=>{
-   await switchStore.getByRole('button',{name:'Close',exact:true}).click({timeout:6000})
-   dismissed=true
-  })
-  await enter.click({trial:probe,timeout:22000})
+  stage='store_prompt'
+  const dialog=page.getByRole('alertdialog').filter({hasText:/Switch Country/i})
+  const dismissed=await dialog.waitFor({state:'visible',timeout:7500}).then(()=>true,()=>false)
+  if(dismissed){
+   await dialog.getByText('Close',{exact:true}).click({timeout:9500})
+   await dialog.waitFor({state:'hidden',timeout:4000})
+  }
+  stage='intro_click'
+  await enter.click({trial:probe,timeout:14000})
   if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
@@ -61,6 +63,6 @@ module.exports=async(req,res)=>{
   const shot=await page.screenshot({type:'jpeg',quality:72,fullPage:true,mask:[page.locator('input[type=password],input[name="sponsorCode"],input[name="sponsorName"]')]})
   return res.json({stage:result.stage,activationStatus:require('../registration-agent/ticket.cjs').activationStatus(null),state:result.stateMode,missing:result.needsReview,image:shot.toString('base64')})
   }catch(e){const reason=e?.name==='TimeoutError'?'timeout':e?.code==='ENOENT'?'missing_file':e?.code==='ERR_MODULE_NOT_FOUND'?'missing_module':/net::ERR/.test(e?.message)?'network':'failed'
- console.warn('DXN preview',stage,reason);return res.status(probe?200:502).json({stage,reason})}
+ console.warn('DXN preview',stage,reason);if(probe)return res.json({stage,reason,details:e.message.slice(-400)});return res.status(502).json({stage,reason})}
  finally{clearTimeout(timer);if(browser)await browser.close().catch(()=>{});busy=false}
 }
