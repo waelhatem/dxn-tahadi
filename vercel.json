@@ -8,6 +8,10 @@
     },
     "api/daily-announcement-cron.js": {
       "maxDuration": 60
+    },
+    "api/dxn-preview.js": {
+      "maxDuration": 60,
+      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
     }
   },
   "crons": [
