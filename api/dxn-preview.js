@@ -55,7 +55,7 @@ module.exports=async(req,res)=>{
   const matched=await ticket.fill(page)
   if(!matched)result.needsReview.push('password')
   stage='requirements'
-  const pending=await worker.requiredFields(page,draft)
+  const pending=await worker.requiredFields(page,draft,result.sponsorName)
   const names={language:['lang','اللغة'],province:['region','المحافظة'],birth:['birth','تاريخ الميلاد'],gender:['gender','الجنس'],nationality:['nationality','الجنسية'],fullName:['fullName','الاسم الكامل'],'addressFull.address':['en','العنوان الإنجليزي'],'addressFull.city':['city','المدينة'],'addressFull.postCode':['zip','الرمز البريدي'],password:['password','كلمة المرور']}
   for(const issue of result.needsReview){
    const [key,label]=names[issue]||['','حقل يحتاج مراجعة']
@@ -64,11 +64,11 @@ module.exports=async(req,res)=>{
   if(pending.length){
    const withheld=pending.filter(r=>['ic','phone','email'].includes(r.key))
    const required=pending.filter(r=>!withheld.includes(r))
-   return res.json({stage:'needs_fields',keys:[...new Set(required.map(r=>r.key))],labels:[...new Set(required.map(r=>r.label))],withheld:!!withheld.length})
+   if(required.length)return res.json({stage:'needs_fields',keys:[...new Set(required.map(r=>r.key))],labels:[...new Set(required.map(r=>r.label))],withheld:!!withheld.length})
   }
   stage='capture'
   const shot=await page.screenshot({type:'jpeg',quality:72,fullPage:true,mask:[page.locator('input[type=password],input[name="sponsorCode"],input[name="sponsorName"]')]})
-  return res.json({stage:result.stage,activationStatus:require('../registration-agent/ticket.cjs').activationStatus(null),state:result.stateMode,missing:result.needsReview,image:shot.toString('base64')})
+  return res.json({stage:result.stage,activationStatus:require('../registration-agent/ticket.cjs').activationStatus(null),state:result.stateMode,withheld:pending.length>0,missing:result.needsReview,image:shot.toString('base64')})
   }catch(e){const reason=e?.name==='TimeoutError'?'timeout':e?.code==='ENOENT'?'missing_file':e?.code==='ERR_MODULE_NOT_FOUND'?'missing_module':/net::ERR/.test(e?.message)?'network':'failed'
  console.warn('DXN preview',stage,reason);return res.status(probe?200:502).json({stage,reason})}
  finally{clearTimeout(timer);if(browser)await browser.close().catch(()=>{});busy=false}
