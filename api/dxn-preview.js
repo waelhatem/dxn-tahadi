@@ -74,6 +74,7 @@ module.exports=async(req,res)=>{
   if(pending.length){
    const withheld=review?[]:pending.filter(r=>['ic','phone','email'].includes(r.key))
    const required=pending.filter(r=>!withheld.includes(r))
+   if(required[0]?.key==='email')return res.json(await worker.emailIssue(page,'pending'))
    if(required.length===1&&required[0].key==='phone')return res.json(await worker.phoneIssue(page,'pending'))
    if(required.length)return res.json({stage:'needs_fields',keys:[...new Set(required.map(r=>r.key))],labels:[...new Set(required.map(r=>r.label))],withheld:!!withheld.length})
   }
