@@ -18,19 +18,19 @@ module.exports=async(req,res)=>{
   browser=await chromium.launch({args:binary.args,executablePath:await binary.executablePath(),headless:true,timeout:12000})
   timer=setTimeout(()=>browser.close().catch(()=>{}),38000)
   const page=await browser.newPage({locale:'en-US',serviceWorkers:'block'})
-  page.setDefaultTimeout(6000)
+  page.setDefaultTimeout(11000)
   page.setDefaultNavigationTimeout(15000)
   stage='open'
   await worker.openRegistration(page)
   stage='intro'
   if(probe){await page.getByRole("button",{name:/I have read and understand/i}).waitFor({timeout:11000});return res.json({stage:"intro_visible"})}
-  await page.getByRole('button',{name:'I have read and understand, Continue',exact:true}).click()
+  await page.getByRole('button',{name:/^I have read and understand,?\s*Continue$/i}).click()
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
   const draft=x?{...x,sponsorNo:String(req.body.sponsor)}:{market:'IRAQ',sponsorNo:String(req.body.sponsor),fullName:'Test Applicant',birth:'1990-05-15',gender:'ذكر',nationality:'IRAQI',lang:'English',en:'Al Hussein District, Street 15, House 24, Al Zubair, Basra',city:'Basra',region:'Basra',zip:'61006'}
   const ticket=require('../registration-agent/ticket.cjs').begin(draft)
-  const result=await worker.prepare(page,draft)
-  if(result.stage!=='stopped_before_continue')return res.json({stage:result.stage})
+  const result=await worker.prepare(page,draft,value=>{stage=value})
+  if(result.stage!=='stopped_before_continue'){console.warn("DXN preview",result.stage);return res.json({stage:result.stage})}
   stage='password'
   const matched=await ticket.fill(page)
   if(!matched)result.needsReview.push('password')
