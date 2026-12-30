@@ -504,7 +504,15 @@ async function preview(){
  if(result.stage==='needs_fields'){
  if(steps.includes('latinName'))result.keys=result.keys.map(k=>k==='fullName'?'latinName':k)
  const next=result.keys.find(k=>steps.includes(k)&&!field(k).value.trim())||result.keys.find(k=>steps.includes(k))
- if(next){required.add(next);i=steps.indexOf(next);returnReview=true;agree.checked=false;show();out.textContent='توقف الاختبار. راجع '+nameOf(next)}
+ if(next){required.add(next);i=steps.indexOf(next);returnReview=true;agree.checked=false;show();out.textContent=next==='phone'?({
+ dial:'لم يتطابق مفتاح الهاتف في DXN مع بلد الإقامة. راجع بلد الإقامة.',
+ length:'أدخل رقم الهاتف العراقي من عشرة أرقام بعد ‎+964‎، بدءًا بالرقم 7.',
+ unavailable:'تعذّر الوصول إلى حقل الهاتف في DXN. لا تغيّر الرقم قبل إعادة المحاولة.',
+ changed:'تغيّر الرقم داخل نموذج DXN. أوقف الوكيل المتابعة لتجنب إرسال رقم مختلف.',
+ used:'أفاد DXN بأن رقم الهاتف مستخدم مسبقًا.',
+ format:'طلب DXN تصحيح صيغة رقم الهاتف. تحقّق من عدد الأرقام بعد مفتاح الدولة.',
+ rejected:'ظهر تنبيه على رقم الهاتف في DXN بعد الضغط على استمرار. لم يحدّد الموقع سببًا واضحًا.'
+ })[result.reason]||'توقف فحص الهاتف قبل الضغط على استمرار. لم يتأكد الوكيل من قبول الحقل.':'توقف الاختبار. راجع '+nameOf(next)}
  else out.textContent='توقف الاختبار عند فحص النموذج. '+result.labels.join('، ')+(result.withheld?' تبقى الهوية وبيانات التواصل خارج الاختبار.':'')
  }else if(result.stage==='stopped_before_continue'&&result.image){
  proof.src='data:image/jpeg;base64,'+result.image;proof.hidden=false;out.textContent='تطابق رقم الراعي مع الاسم الذي أعاده DXN. انتهى اختبار التعبئة دون إنشاء عضوية أو حفظ في الخزنة.'+(result.withheld?' لم تُرسل الهوية أو بيانات التواصل.':'')
