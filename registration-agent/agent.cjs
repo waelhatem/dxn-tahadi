@@ -246,6 +246,17 @@ const calling={"AC":"247","AD":"376","AE":"971","AF":"93","AG":"1","AI":"1","AL"
 const shared=["AG","AI","AS","AU","AX","BB","BL","BM","BQ","BS","CA","CC","CW","CX","DM","DO","EH","FI","GB","GD","GG","GP","GU","IM","IT","JE","JM","KN","KY","KZ","LC","MA","MF","MP","MS","NO","PR","RE","RU","SH","SJ","SX","TA","TC","TT","US","VA","VC","VG","VI","YT"]
 const contactKeys={icPassportNo:'ic',mobileNo:'phone',email:'email',fullName:'fullName',sponsorCode:'sponsorNo',nationality:'nationality','addressFull.address':'en','addressFull.city':'city','addressFull.postCode':'zip'}
 const need=key=>({stage:'needs_fields',keys:[key],labels:['راجع البيانات المطلوبة في DXN']})
+async function emailIssue(page,fallback){
+ const field=page.locator('input[name="email"]:visible')
+ const reason=await field.evaluate(e=>{
+  const ids=(e.getAttribute('aria-describedby')||'').split(/\s+/)
+  const text=[...ids.map(id=>document.getElementById(id)?.innerText),e.closest('[data-slot=form-item]')?.innerText].join(' ')
+  if(/already (?:been )?(?:used|registered|exists|in use|taken|in the system)|duplicate e-?mail|مستخدم مسبق|مسجل مسبق/i.test(text))return 'used'
+  if(e.validity.typeMismatch||/invalid|not valid|valid e-?mail|format|غير صالح/i.test(text))return 'format'
+  if(!e.value.trim())return 'empty'
+ },null,{timeout:1000}).catch(()=>null)
+ return {...need('email'),reason:reason||fallback}
+}
 async function phoneIssue(page,fallback){
  const field=page.locator('input[name="mobileNo"]:visible')
  const reason=await field.evaluate(e=>{
@@ -284,10 +295,13 @@ async function contactFields(page,c,verify=false){
   const field=page.locator('input[name="'+name+'"]:visible')
   if(await field.count()!==1||!await field.isEditable())return {...need(contactKeys[name]),reason:'unavailable'}
   const mobile=name==='mobileNo'
-  if(!verify&&(mobile||!await field.inputValue())){await field.fill(value);await field.blur()}
+  if(!verify&&(mobile||name==='email'||!await field.inputValue())){await field.fill(value);await field.blur()}
   const actual=(await field.inputValue()).trim()
   if(mobile){
    if(actual.replace(/[\s()-]/g,'')!==value)return phoneIssue(page,'changed')
+  }else if(name==='email'){
+   const canonical=s=>s.trim().replace(/@[^@]+$/,domain=>domain.toLowerCase())
+   if(canonical(actual)!==canonical(value))return emailIssue(page,'changed')
   }else if(actual!==value)return need(contactKeys[name])
  }
 }
@@ -318,8 +332,9 @@ async function reviewOnly(page,draft,sponsorName,c){
   if(/\bReview\b/i.test(text)&&/sponsor (code|name)/i.test(text)&&/full name|passport/i.test(text)&&/agree|declaration|terms and conditions/i.test(text))return {review:true}
   return false
  },null,{timeout:9000}).then(h=>h.jsonValue()).catch(()=>null)
+ if(state?.bad==='email')return emailIssue(page,'rejected')
  if(state?.bad==='mobileNo')return phoneIssue(page,'rejected')
  if(state?.bad&&Object.hasOwn(contactKeys,state.bad))return need(contactKeys[state.bad])
  return {stage:state?.review?'review_reached':'review_unknown'}
 }
-module.exports={selectState,phoneIssue,contactFields,reviewOnly,selectNationality,openRegistration,readDraft,prepare,requiredFields,afterReview}
+module.exports={emailIssue,selectState,phoneIssue,contactFields,reviewOnly,selectNationality,openRegistration,readDraft,prepare,requiredFields,afterReview}
