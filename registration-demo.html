@@ -163,7 +163,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <label>المنطقة أو مكتب البريد<input name="area" list="offices" maxlength="100" placeholder="اسم المنطقة"></label><datalist id="offices"></datalist><label>العنوان بالعربية أو الإنجليزية<input name="address" required maxlength="220" placeholder="الحي، الشارع، رقم المنزل"></label>
 <label>العنوان الإنجليزي للمراجعة<input name="en" required dir="ltr" maxlength="400"></label>
 
-<label>الرمز البريدي<input name="zip" dir="ltr" maxlength="16" placeholder="اتركه فارغاً للبحث التلقائي"></label>
+<label>الرمز البريدي<input name="zip" autocomplete="off" aria-describedby="zipAlert" dir="ltr" maxlength="16" placeholder="اتركه فارغاً للبحث التلقائي"></label><p id="zipAlert" role="alert" style="color:#942b26" hidden></p>
 <div hidden><div id="choices"></div><p id="postHint"></p></div>
 <small>عند ترك الرمز فارغاً، تُستخدم أسماء المناطق فقط للبحث عبر Photon عند المراجعة. © <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">OpenStreetMap</a></small><label>الهاتف مع مفتاح الدولة<input name="phone" type="tel" dir="ltr" required maxlength="24" placeholder="+964…" title="أدخل مفتاح الدولة مع الرقم"></label>
 <label>البريد الإلكتروني للتفعيل<input name="email" type="email" dir="ltr" required maxlength="254"></label><label>اللغة المفضلة<select required name="lang"><option>English</option><option>العربية</option></select></label></section>
@@ -182,11 +182,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 const provinces='Aleppo – حلب|Al-Hasakah – الحسكة|Damascus – دمشق|Daraa – درعا|Deir ez-Zor – دير الزور|Hama – حماة|Homs – حمص|Idlib – إدلب|Latakia – اللاذقية|Quneitra – القنيطرة|Raqqa – الرقة|Rural Damascus / Rif Dimashq – ريف دمشق|Sweida / As-Suwayda – السويداء|Tartus – طرطوس'.split('|')
 a.province.add(new Option('اختر المحافظة',''))
 provinces.forEach(p=>a.province.add(new Option(p,p)))
-const latin={الزمالك:"Zamalek",القاهرة:"Cairo",الزبير:"Al Zubair",خور:"Khor",دمشق:'Damascus',حلب:'Aleppo',عمان:'Amman',دبي:'Dubai',البصرة:'Basra',بغداد:'Baghdad',المزة:'Mezzeh',الجبيهة:'Al Jubaiha',البرشاء:'Al Barsha',حي:'District',شارع:'Street',منزل:'House',بناية:'Building',شقة:'Apartment',رقم:'No.',طريق:'Road',الاستقلال:'Independence',النصر:'Al Nasr',الثورة:'Al Thawra',الرئيسي:'Main',تجريبي:'Sample',عنوان:'Address'}
+const latin={الحسين:"Al Hussein",الزمالك:"Zamalek",القاهرة:"Cairo",الزبير:"Al Zubair",خور:"Khor",دمشق:'Damascus',حلب:'Aleppo',عمان:'Amman',دبي:'Dubai',البصرة:'Basra',بغداد:'Baghdad',المزة:'Mezzeh',الجبيهة:'Al Jubaiha',البرشاء:'Al Barsha',حي:'District',شارع:'Street',منزل:'House',بناية:'Building',شقة:'Apartment',رقم:'No.',طريق:'Road',الاستقلال:'Independence',النصر:'Al Nasr',الثورة:'Al Thawra',الرئيسي:'Main',تجريبي:'Sample',عنوان:'Address'}
 provinces.forEach(p=>{let [en,ar]=p.split(' – ');latin[ar]=en.split(' / ')[0]})
 const alphabet='ءآأإابتثجحخدذرزسشصضطظعغفقكلمنهويةىؤئ'.split('')
 const sounds='-,A,A,I,a,b,t,th,j,h,kh,d,dh,r,z,s,sh,s,d,t,z,a,gh,f,q,k,l,m,n,h,w,y,a,a,u,i'.split(',')
-function convert(s){return s.replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16).replace(/،/g,',').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[ء-ي]+/g,w=>latin[w]||[...w].map(c=>sounds[alphabet.indexOf(c)]||'').join('').replace(/^./,c=>c.toUpperCase()))}
+function convert(s){return s.replace(/حي\s+الحسين(?=[،,\s]|$)/g,'Al Hussein District').replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16).replace(/،/g,',').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[ء-ي]+/g,w=>latin[w]||[...w].map(c=>sounds[alphabet.indexOf(c)]||'').join('').replace(/^./,c=>c.toUpperCase()))}
 let i=0,sy=false,oldZip=''
 function setZip(){a.zip.value='';$('#postHint').textContent=''}
 
@@ -252,7 +252,39 @@ async function searchZip(){
 }
 
 
+function officeMatch(){
+ let province=norm(a.region.value)
+ if(['بصره','basra','basrah','albasrah','albasra'].includes(province))province='البصره'
+ const rows=offices[Object.keys(offices).find(x=>norm(x)===province)]||[]
+
+ let district=norm(a.area.value||a.city.value)
+ if(['زبير','zubair','alzubair','azzubayr','zubayr','alzubayr'].includes(district))district='الزبير'
+ if(['khoralzubair','khawrazzubayr','khorzubair'].includes(district))district='خورالزبير'
+ const hits=rows.filter(([name])=>norm(name)===district)
+
+ return {rows,hits}
+}
+function checkZip(){
+ const alert=$('#zipAlert')
+ alert.hidden=true
+ alert.textContent=''
+ a.zip.setCustomValidity('')
+ if(nation()!=='IQ')return true
+ const {hits}=officeMatch()
+ if(hits.length!==1)return true
+ const [office,code]=hits[0]
+ if(!a.zip.value.trim())a.zip.value=code
+ if(a.zip.value.trim()===code)return true
+ alert.textContent='الرمز لا يطابق مكتب '+office+'. الرمز المسجّل هو '+code+'، عدّل الرمز أو راجع اسم المنطقة.'
+ alert.hidden=false
+ a.zip.setCustomValidity(alert.textContent)
+ return false
+}
 function locate(){
+ $('#zipAlert').hidden=true
+ $('#zipAlert').textContent=''
+ a.zip.setCustomValidity('')
+
  cancelLookup()
  setZip('reset')
  const iraq=['العراق','عراق','iraq','iq'].includes(norm(a.residence.value))
@@ -269,14 +301,8 @@ function locate(){
  }
  return
  }
- let province=norm(a.region.value)
- if(['بصره','basra','basrah','albasrah','albasra'].includes(province))province='البصره'
- const rows=offices[Object.keys(offices).find(x=>norm(x)===province)]||[]
+ const {rows,hits}=officeMatch()
  for(const [name] of rows)list.append(new Option(name,name))
- let district=norm(a.area.value||a.city.value)
- if(['زبير','zubair','alzubair','azzubayr','zubayr','alzubayr'].includes(district))district='الزبير'
- if(['khoralzubair','khawrazzubayr','khorzubair'].includes(district))district='خورالزبير'
- const hits=rows.filter(([name])=>norm(name)===district)
  if(hits.length===1){
  a.zip.value=hits[0][1]
  $('#postHint').textContent='البريد العراقي • مكتب '+hits[0][0]+' • تأكد من أن المكتب يخدم عنوانك.'
@@ -383,7 +409,7 @@ f.oninput=({target:t})=>{
  if(pending)cancelLookup()
  t.setCustomValidity('')
  if(['phone','sponsorNo','ic','zip'].includes(t.name))t.value=t.value.replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16)
- if(t===a.zip)cancelLookup()
+ if(t===a.zip){cancelLookup();$('#zipAlert').hidden=true}
  if(t===a.market||t===a.residence)country();if(t===a.residence){a.region.value=a.province.value=''}
  if(['market','residence','region','province','city','area','address'].includes(t.name))locate()
  if(t===a.city||t===a.address||t===a.area){
@@ -391,6 +417,7 @@ f.oninput=({target:t})=>{
  if(sy&&t===a.city)a.province.value=provinces.find(p=>p.split(' – ')[1]===t.value.trim())||''
  }
 }
+a.zip.addEventListener("change",checkZip)
 back.onclick=()=>{i--;show()}
 done.onclick=$('[data-close]').onclick=()=>d.close()
 d.onclose=reset;window.onpagehide=()=>{d.close();reset()}
@@ -410,6 +437,7 @@ f.onsubmit=async e=>{
  if(t===a.phone&&!/^\+?[1-9]\d{6,14}$/.test(t.value.replace(/[\s()-]/g,'')))t.setCustomValidity('راجع مفتاح الدولة والرقم')
  if(t===a.en&&(!/[a-z]/i.test(t.value)||/[\u0600-\u06ff]/.test(t.value)))t.setCustomValidity('راجع العنوان الإنجليزي')
  }
+ if(i===2&&!checkZip()){a.zip.reportValidity();return}
  if(pending||!f.reportValidity())return
  if(i===2&&!a.zip.value&&nation()&&a.city.value.trim()&&(sy?a.province:a.region).value.trim()){
  const expected=seq+1
