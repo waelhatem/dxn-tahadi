@@ -94,7 +94,7 @@ module.exports=async function handler(req,res) {
         return write.ok?reply(res,200,{ok:true}):reply(res,503,{error:'ack failed'})
       }
       const key=await sb('GET',keys+'?select=id&limit=1')
-      const list=await sb('GET',rows+'?select=id,member_no,sponsor_no,envelope&imported_at=is.null&order=received_at.asc&limit=50')
+      const list=await sb('GET',rows+'?select=id,member_no,sponsor_no,envelope&imported_at=is.null&order=received_at.asc&limit=5')
       if(!key.ok||!list.ok)return reply(res,503,{error:'inbox unavailable'})
       return reply(res,200,{enabled:true,kid:key.data[0]?.id||null,items:list.data})
     }
