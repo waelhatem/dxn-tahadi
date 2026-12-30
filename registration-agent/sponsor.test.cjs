@@ -37,6 +37,17 @@ require('node:test')('residence drives dial code and review is read only',async(
  await p.goto('https://eworld.dxn2u.com/auth/register/distributor/')
  const c={residence:'SY',phone:'+963900000000',email:'test@example.com',ic:'TEST123'}
  const draft={market:'IRAQ',sponsorNo:'111111111',fullName:'Test Applicant'}
+ const iraq={...c,residence:'IQ',phone:'+9647700000000'}
+ await p.locator('[name=mobileNo]').fill('0')
+ assert.equal(await contactFields(p,iraq),undefined)
+ assert.equal(await p.locator('[name=mobileNo]').inputValue(),'7700000000')
+ await p.locator('[name=mobileNo]').fill('770 000 0000')
+ assert.equal(await contactFields(p,iraq,true),undefined)
+ await p.locator('[name=mobileNo]').fill('7700000001')
+ assert.equal((await contactFields(p,iraq,true)).reason,'changed')
+ await p.locator('[name=mobileNo]').evaluate(e=>e.parentElement.setAttribute('data-slot','form-item'))
+ await p.evaluate(()=>document.body.append('Mobile already registered'))
+ assert.equal((await require('./agent.cjs').phoneIssue(p,'rejected')).reason,'used')
  assert.equal(await contactFields(p,c),undefined)
  assert.equal(await p.locator('[name=mobileNo]').inputValue(),'900000000')
  assert.equal((await reviewOnly(p,draft,'Sponsor',{...c,phone:'+9647700000000'})).keys[0],'phone')
