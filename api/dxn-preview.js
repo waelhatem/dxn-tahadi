@@ -43,17 +43,8 @@ module.exports=async(req,res)=>{
    await retail.waitFor({state:'hidden',timeout:4000})
   }
   stage='intro_click'
-  await enter.click({trial:probe&&req.query.field!=="nationality",timeout:14000})
-  if(probe&&req.query.field==='nationality'){
- stage='country'
- await page.getByText('-- Select Country --',{exact:true}).click()
- await page.getByRole('option',{name:'IRAQ',exact:true}).click()
- stage='nationality'
- const selected=await worker.selectNationality(page,'عراقية')
- const missing=await worker.requiredFields(page,{gender:'ذكر',sponsorNo:''})
- return res.json({selected,flagged:missing.some(f=>f.key==='nationality')})
- }
- if(probe)return res.json({stage:'intro_clickable',dismissed})
+  await enter.click({trial:probe,timeout:14000})
+  if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
   const draft=x?{...x,sponsorNo:String(req.body.sponsor)}:{market:'IRAQ',sponsorNo:String(req.body.sponsor),fullName:'Test Applicant',birth:'1990-05-15',gender:'ذكر',nationality:'IRAQI',lang:'English',en:'Al Hussein District, Street 15, House 24, Al Zubair, Basra',city:'Basra',region:'Basra',zip:'61006'}
