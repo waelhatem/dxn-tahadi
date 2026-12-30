@@ -17,7 +17,8 @@ module.exports=async(req,res)=>{
   stage='launch'
   browser=await chromium.launch({args:binary.args,executablePath:await binary.executablePath(),headless:true,timeout:12000})
   timer=setTimeout(()=>browser.close().catch(()=>{}),38000)
-  const page=await browser.newPage({viewport:{width:1440,height:1400},locale:'en-US',serviceWorkers:'block'})
+  const page=await browser.newPage({viewport:{width:1280,height:900},locale:'en-US',serviceWorkers:'block'})
+  await page.route('**/*',route=>['image','media','font'].includes(route.request().resourceType())?route.abort():route.continue())
   page.setDefaultTimeout(11000)
   page.setDefaultNavigationTimeout(15000)
   stage='open'
@@ -25,9 +26,9 @@ module.exports=async(req,res)=>{
   stage='intro'
   const enter=page.getByRole('button',{name:/I have read and understand/i})
   stage="wait_intro"
-  await enter.waitFor({timeout:15000})
+  await enter.waitFor({timeout:18000})
   stage='intro_click'
-  await enter.click({trial:probe,timeout:16000})
+  await enter.click({trial:probe,timeout:10000})
   if(probe)return res.json({stage:'intro_clickable'})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
