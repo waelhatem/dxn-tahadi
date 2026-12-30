@@ -24,12 +24,15 @@ module.exports=async(req,res)=>{
   await worker.openRegistration(page)
   stage='intro'
   const enter=page.getByRole('button',{name:/I have read and understand/i})
+  stage="wait_intro"
   await enter.waitFor({timeout:15000})
   const cookies=page.getByRole('button',{name:'I Agree',exact:true})
+  stage='cookie'
   if(await cookies.isVisible()&&await page.getByText(/This website uses cookies/).isVisible())await cookies.click({timeout:3000})
   await enter.evaluate(el=>el.scrollIntoView({block:'center'}))
-  await enter.click({trial:true,timeout:5000})
-  if(probe)return res.json({stage:'intro_clickable'})
+  stage='intro_click'
+  if(probe)return res.json(await enter.evaluate(el=>{let r=el.getBoundingClientRect(),top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {disabled:el.disabled,visible:r.top,hit:el.contains(top),obstacle:top?.outerHTML.slice(0,220),buttons:[...document.querySelectorAll('button')].filter(b=>b.offsetWidth).map(b=>b.innerText.slice(0,42)).slice(-9)}}))
+
   await enter.click({timeout:5500})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
