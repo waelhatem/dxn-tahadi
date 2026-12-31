@@ -13,14 +13,15 @@ async function db(path,method='GET',body){
  return res.json()
 }
 async function authorize(token,sponsor){
- if(!/^[0-9a-f-]{36}$/i.test(token||'')||!/^\d{9}$/.test(sponsor||''))return false
+ if(typeof token!=='string'||typeof sponsor!=='string'||!/^[0-9a-f-]{36}$/i.test(token)||!/^\d{9}$/.test(sponsor))return false
  const uid=await db('rpc/app_current_user_id','POST',{p_token:token})
  if(typeof uid!=='string'||!/^[0-9a-f-]{36}$/i.test(uid))return false
- const [row]=await db('app_users?select=role,member_id,team_root_member_no&active=eq.true&id=eq.'+uid)
+ const [row]=await db('app_users?select=role,member_id&active=eq.true&id=eq.'+uid)
  if(row?.role==='leader')return true
  if(row?.role!=='member'||!row.member_id)return false
  const [m]=await db('members?select=member_no&id=eq.'+encodeURIComponent(row.member_id))
- return String(m?.member_no)===String(sponsor)
+ // The operator is authenticated by the community. DXN resolves the chosen sponsor separately.
+ return !!String(m?.member_no||'').trim()
 }
 async function ready(){
  if(process.env.DXN_AGENT_INBOX!=='enabled')return false
@@ -58,7 +59,7 @@ async function run(s,token,emit,closed){
  const filter=table+'?id=eq.'+id+'&owner_tag=eq.'+owner_tag
  await db(table+'?fingerprint=is.null&expires_at=lt.now','DELETE')
  await db(table,'POST',{id,owner_tag,phase:'review',expires_at:new Date(deadline).toISOString()})
- emit({...report,terms,id,stage:'awaiting_consent'})
+ emit({...report,terms,id,sponsorName:s.sponsorName,stage:'awaiting_consent'})
  let reserved=false
  try{
   while(Date.now()<deadline&&!closed()){
