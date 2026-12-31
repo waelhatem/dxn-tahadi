@@ -53,8 +53,19 @@ module.exports=async(req,res)=>{
   const box=page.getByRole('dialog').filter({has:page.getByRole('combobox')})
   await box.waitFor()
   await page.waitForTimeout(650)
-  const labels=await box.locator('[role=option],[cmdk-item]').allInnerTexts()
-  const lines=(await box.innerText()).split('\n')
+  const labels=await box.evaluate(async root=>{
+   const scroll=[root,...root.querySelectorAll('*')].filter(e=>e.clientHeight>0&&e.scrollHeight>e.clientHeight+5).sort((a,b)=>b.scrollHeight-a.scrollHeight)[0]
+   const seen=new Set()
+   if(!scroll)return []
+   for(let i=0;i<120;i++){
+    for(const item of root.innerText.split('\n'))if(item.trim())seen.add(item.trim())
+    if(scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<2)break
+    scroll.scrollTop+=Math.floor(scroll.clientHeight*.68)
+    await new Promise(r=>setTimeout(r,80))
+   }
+   return [...seen]
+  })
+  const lines=[]
   await page.keyboard.press('Escape')
   const uae=labels.find(x=>/EMIR|UAE|U\.A\.E/i.test(x))
   const ok=uae?await worker.selectNationality(page,uae):false
