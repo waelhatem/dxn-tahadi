@@ -13,11 +13,9 @@ test('authenticated mobile approval is bound to owner and one DXN session',async
  global.fetch=async(url,opt)=>{
  const u=new URL(url),q=u.searchParams
  const body=opt.body&&JSON.parse(opt.body),res=v=>({ok:true,json:async()=>v})
- if(url.includes('app_current_user_id'))return res(uid)
- if(url.includes('app_users'))return res([{role:'member',member_id:uid}])
- if(url.includes('/members?'))return res([{member_no:'333333333'}])
+ if(url.includes('dxn_mobile_actor_v1'))return res([token,other].includes(body.p_token))
  if(url.includes('/dxn_agent_keys'))return res([{id:uid,spki:pub}])
- if(url.includes('/agent_record_v1')){commits++;return res(true)}
+ if(url.includes('/dxn_mobile_record_v1')){commits++;return res(true)}
  if(!url.includes('dxn_mobile_completion'))throw Error()
  if(opt.method==='DELETE'||q.has('limit'))return res([])
  if(opt.method==='POST'){row=body;return res([row])}
@@ -30,6 +28,7 @@ test('authenticated mobile approval is bound to owner and one DXN session',async
  try{
  assert(await bridge.authorize(token,'333333333'))
  assert(await bridge.authorize(token,'111111111'))
+ assert(!await bridge.authorize(randomUUID(),'111111111'))
  assert(!await bridge.authorize('', '111111111'))
  assert(!await bridge.authorize(token,'123'))
  const p=await browser.newPage()
