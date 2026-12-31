@@ -47,6 +47,32 @@ async function selectNationality(page,raw){
  guard(page)
  return selected.waitFor({state:'visible',timeout:4500}).then(()=>true,()=>false)
 }
+
+async function writeAddress(page,text,verify=false){
+ guard(page)
+ let rest=text.trim().replace(/\s+/g,' ')
+ const fields=[]
+ for(const suffix of ['','2','3']){
+  const field=page.locator('input[name="addressFull.address'+suffix+'"]:visible')
+  if(await field.count()!==1){if(rest)return false;continue}
+  const cap=await field.evaluate(e=>e.maxLength>0?e.maxLength:400)
+  const cut=rest.length<=cap?rest.length:rest.lastIndexOf(' ',cap)
+  if(cut<0)return false
+  const part=rest.slice(0,cut)
+  rest=rest.slice(cut).trim()
+  fields.push({field,part})
+ }
+ if(rest||!fields[0]?.part)return false
+ for(const {field,part} of fields){
+  if(!verify&&part){
+   if(!await field.isEditable())return false
+   await field.fill(part)
+   await field.blur()
+  }
+  if(!match(await field.inputValue(),part))return false
+ }
+ return true
+}
 async function prepare(page,draft,step=()=>{}){
  guard(page)
  const code=digits(draft.sponsorNo).trim()
@@ -91,11 +117,12 @@ async function prepare(page,draft,step=()=>{}){
  if(!name||await input('sponsorCode').inputValue()!==code)return {stage:'sponsor_unconfirmed'}
  // No applicant fields until the sponsor has been returned.
  step('applicant')
- for(const [field,value] of Object.entries({'fullName':draft.fullName,'addressFull.address':draft.en,'addressFull.city':draft.city,'addressFull.postCode':draft.zip})){
+ for(const [field,value] of Object.entries({'fullName':draft.fullName,'addressFull.city':draft.city,'addressFull.postCode':draft.zip})){
   if(['addressFull.postCode','addressFull.city','addressFull.address'].includes(field)&&!value)continue
   if(!await fill(field,value))missing.add(field)
  }
  const combo=text=>page.getByRole('combobox').filter({has:exact(text)})
+ if(draft.en&&!await writeAddress(page,draft.en))missing.add('addressFull.address')
  step('gender')
  if(draft.gender&&!await selectGender(page,draft.gender))missing.add('gender')
  step('nationality')
@@ -329,6 +356,7 @@ async function contactFields(page,c,verify=false){
 }
 async function reviewOnly(page,draft,sponsorName,c){
  guard(page)
+ if(draft.en&&!await writeAddress(page,draft.en,true))return {...need('en'),reason:'changed'}
  if(draft.gender&&!await selectGender(page,draft.gender,true))return {...need('gender'),reason:'changed'}
  const issue=await contactFields(page,c,true)
  if(issue)return issue
@@ -422,9 +450,18 @@ async function inspectReview(page,draft,sponsorName,c){
    if(value===':'||value==='：')value=lines[i+2]
    if(key==='market'&&/^(?:code|of residence|of birth|calling code|of origin)\b/i.test(value))continue
    if(key==='en'&&/^(?:address|address line 1|address 1|address information|address details)$/i.test(value))continue
-   if(key==='en'&&value&&value.endsWith(',')){
+   if(key==='en'&&value){
     const tail=lines[i+(rest?1:2)]
-    if(tail&&!entries.some(([,r])=>r.test(tail)))value+=' '+tail
+    if(value.endsWith(',')&&tail&&!/^address/i.test(tail)&&!entries.some(([,r])=>r.test(tail)))value+=' '+tail
+    for(const n of [2,3]){
+     const lineRx=new RegExp('^address\\s*(?:line\\s*)?'+n+'\\b','i')
+     const extra=lines.flatMap((s,j)=>{
+      if(!lineRx.test(s))return []
+      const v=s.replace(lineRx,'').replace(/^\s*[:：]?\s*/,'')||lines[j+1]
+      return !v||/^(-|N\/A|address\b)/i.test(v)||entries.some(([,r])=>r.test(v))?[]:[v]
+     })
+     if(extra.length)value+=' '+extra.join(' ')
+    }
    }
    if(!value||/^x{3,}/i.test(value)||entries.some(([,pattern])=>pattern.test(value)&&pattern!==rx)||/[*•…]/.test(value))continue
    values.push(normalize(value))
@@ -441,4 +478,4 @@ async function inspectReview(page,draft,sponsorName,c){
  const declaration=labels.length===1&&[draft.fullName,sponsorName,c.ic,c.email].filter(Boolean).every(v=>!plain(labels[0]).includes(plain(v)))&&!/password|passport|@|\d{5}|sponsor code/i.test(labels[0])?labels[0]:''
  return {stage:'review_reached',checks,reasons,declaration}
 }
-module.exports={selectGender,inspectReview,emailIssue,selectState,phoneIssue,contactFields,reviewOnly,selectNationality,openRegistration,readDraft,prepare,requiredFields,afterReview}
+module.exports={writeAddress,selectGender,inspectReview,emailIssue,selectState,phoneIssue,contactFields,reviewOnly,selectNationality,openRegistration,readDraft,prepare,requiredFields,afterReview}
