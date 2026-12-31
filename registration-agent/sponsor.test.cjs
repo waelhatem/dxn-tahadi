@@ -139,3 +139,23 @@ require('node:test')('gender waits for delayed rendering and rechecks without ch
  assert.equal(await selectGender(p,''),false)
  }finally{await b.close()}
 })
+
+require('node:test')('address overflow uses only necessary fields and never silently truncates',async()=>{
+ const {writeAddress,inspectReview}=require('./agent.cjs')
+ const b=await chromium.launch({executablePath:process.env.TEST_CHROME})
+ try{
+ const p=await b.newPage()
+ await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:['','2','3'].map(n=>'<input maxlength="30" name="addressFull.address'+n+'">').join('')}))
+ await p.goto('https://eworld.dxn2u.com/auth/register/distributor/')
+ for(const [i,en] of ['House 24','Al Mirbad Al Jadeed, Al Zubair, Basra','Street 15, House 24, Sample Test District, Test City, Basra, Iraq'].entries()){
+  assert(await writeAddress(p,en))
+  const lines=await p.locator('input').evaluateAll(es=>es.map(e=>e.value).filter(Boolean))
+  assert.equal(lines.length,i+1)
+  assert.equal(lines.join(' '),en)
+ }
+ assert.equal(await writeAddress(p,'X'.repeat(31)),false)
+ assert.equal(await writeAddress(p,'House '.repeat(20)),false)
+ await p.setContent('<main>Address: House 24,<br>Address Line 2: Al Zubair<br>Address Line 3: Basra<br>City: Basra</main>')
+ assert.equal((await inspectReview(p,{en:'House 24, Al Zubair, Basra'},'',{})).checks.en,'match')
+ }finally{await b.close()}
+})
