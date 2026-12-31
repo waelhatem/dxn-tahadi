@@ -12,7 +12,10 @@ module.exports=async(req,res)=>{
   const ok=await bridge.decision(req.body).catch(()=>false)
   return res.status(ok?200:403).json({ok})
  }
- if(action!=='start'||!await bridge.authorize(token,sponsor).catch(()=>false))return res.status(403).json({stage:'auth'})
+ if(action!=='start')return res.status(403).end()
+ const allowed=await bridge.authorize(token,sponsor).catch(()=>null)
+ if(allowed===null)return res.status(503).json({stage:'auth_unavailable'})
+ if(!allowed)return res.status(403).json({stage:'auth'})
  if(!await bridge.ready().catch(()=>false))return res.status(503).json({stage:'disabled'})
  const x=req.body?.draft,fields=['market','fullName','birth','gender','nationality','lang','en','city','region','zip',...(x&&Object.hasOwn(x,'area')?['area']:[])]
  if(x!==undefined&&(!x||Object.keys(x).length!==fields.length||fields.some(k=>typeof x[k]!=='string'||(!['area','city','zip','gender','nationality','en'].includes(k)&&!x[k].trim())||x[k].length>(k==='en'?400:k==='zip'?16:140)||/[\x00-\x1F]/.test(x[k]))||!/^\d{4}-\d{2}-\d{2}$/.test(x.birth)||!(Date.parse(x.birth)<Date.now())||new Date(x.birth).toISOString().slice(0,10)!==x.birth||!['','ذكر','أنثى'].includes(x.gender)||!['English','العربية'].includes(x.lang)))return res.status(400).json({stage:'invalid_draft'})
