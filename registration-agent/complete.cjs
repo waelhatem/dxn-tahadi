@@ -19,7 +19,7 @@ async function completeRegistration(ticket,receipt,db){
  raw.fill(0)
  const data=await subtle.encrypt({name:'AES-GCM',iv,additionalData:Buffer.from([key.id,e.id,e.code,e.sponsorCode].join(':'))},aes,Buffer.from(JSON.stringify(e)))
  const packet={iv:iv.toString('base64'),data:Buffer.from(data).toString('base64'),wrapped:Buffer.from(wrapped).toString('base64')}
- const added=await db('POST','/rest/v1/rpc/agent_record_v1',{ticket:e.id,kid:key.id,code:e.code,applicant:e.name,sponsor:e.sponsorCode,joined:receipt.joinDate,packet})
+ const added=await db('POST','/rest/v1/rpc/dxn_mobile_record_v1',{ticket:e.id,kid:key.id,code:e.code,applicant:e.name,sponsor:e.sponsorCode,joined:receipt.joinDate,packet})
  if(typeof added!=='boolean')throw Error('Unconfirmed write')
  return {id:e.id,code:e.code,added}
 }
