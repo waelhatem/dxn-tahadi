@@ -15,7 +15,7 @@ test('authenticated mobile approval is bound to owner and one DXN session',async
  const body=opt.body&&JSON.parse(opt.body),res=v=>({ok:true,json:async()=>v})
  if(url.includes('app_current_user_id'))return res(uid)
  if(url.includes('app_users'))return res([{role:'member',member_id:uid}])
- if(url.includes('/members?'))return res([{member_no:'111111111'}])
+ if(url.includes('/members?'))return res([{member_no:'333333333'}])
  if(url.includes('/dxn_agent_keys'))return res([{id:uid,spki:pub}])
  if(url.includes('/agent_record_v1')){commits++;return res(true)}
  if(!url.includes('dxn_mobile_completion'))throw Error()
@@ -28,7 +28,10 @@ test('authenticated mobile approval is bound to owner and one DXN session',async
  const bridge=require('./mobile.cjs')
  const browser=await chromium.launch(process.env.TEST_CHROME?{executablePath:process.env.TEST_CHROME}:{})
  try{
- assert(!await bridge.authorize(token,'333333333'))
+ assert(await bridge.authorize(token,'333333333'))
+ assert(await bridge.authorize(token,'111111111'))
+ assert(!await bridge.authorize('', '111111111'))
+ assert(!await bridge.authorize(token,'123'))
  const p=await browser.newPage()
  await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<main></main>'}))
  await p.goto('https://eworld.dxn2u.com/auth/register/distributor/')
@@ -42,8 +45,10 @@ test('authenticated mobile approval is bound to owner and one DXN session',async
  let done
  const result=await bridge.run(s,token,event=>{
   done=(async()=>{
+   assert.equal(event.sponsorName,"Sponsor")
    const args={token,id:event.id,sponsor:draft.sponsorNo,action:'approve',accepted:true}
    assert(!await bridge.decision({...args,token:other}))
+   assert(!await bridge.decision({...args,sponsor:'333333333'}))
    assert(!await bridge.decision({...args,accepted:false}))
    assert(await bridge.decision(args))
    assert(!await bridge.decision(args))
