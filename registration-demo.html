@@ -209,7 +209,7 @@ const $=s=>document.querySelector(s),d=$('#dxnDraft'),f=d.querySelector('form'),
 const provinces='Aleppo – حلب|Al-Hasakah – الحسكة|Damascus – دمشق|Daraa – درعا|Deir ez-Zor – دير الزور|Hama – حماة|Homs – حمص|Idlib – إدلب|Latakia – اللاذقية|Quneitra – القنيطرة|Raqqa – الرقة|Rural Damascus / Rif Dimashq – ريف دمشق|Sweida / As-Suwayda – السويداء|Tartus – طرطوس'.split('|')
 a.province.add(new Option('اختر المحافظة',''))
 provinces.forEach(p=>a.province.add(new Option(p,p)))
-const latin={الحسين:"Al Hussein",الزمالك:"Zamalek",القاهرة:"Cairo",الزبير:"Al Zubair",خور:"Khor",دمشق:'Damascus',حلب:'Aleppo',عمان:'Amman',دبي:'Dubai',البصرة:'Basra',بغداد:'Baghdad',المزة:'Mezzeh',الجبيهة:'Al Jubaiha',البرشاء:'Al Barsha',حي:'District',شارع:'Street',منزل:'House',بناية:'Building',شقة:'Apartment',رقم:'No.',طريق:'Road',الاستقلال:'Independence',النصر:'Al Nasr',الثورة:'Al Thawra',الرئيسي:'Main',تجريبي:'Sample',عنوان:'Address'}
+const latin={المربد:'Al Mirbad',الجديد:'Al Jadeed',الجديدة:'Al Jadeeda',القديم:'Al Qadeem',القديمة:'Al Qadeema',حمدان:'Hamdan',الجميلة:'Al Jamila',الجمهورية:'Al Jumhuriya',العشار:'Al Ashar',المعقل:'Al Maqal',الجزائر:'Al Jazair',الجنينة:'Al Junaina',القبلة:'Al Qibla',الكرامة:'Al Karama',السلام:'Al Salam',الزهور:'Al Zuhour',الجامعة:'Al Jamia',المنصور:'Al Mansour',الحرية:'Al Hurriya',الكرادة:'Karrada',اليرموك:'Al Yarmouk',حماة:'Hama',حمص:'Homs',دار:'House',بيت:'House',زقاق:'Alley',محلة:'Block',عمارة:'Building',الطابق:'Floor',طابق:'Floor',شقه:'Apartment',قرب:'Near',بجانب:'Next to',مقابل:'Opposite',خلف:'Behind',مدرسة:'School',جامع:'Mosque',مستشفى:'Hospital',الحسين:"Al Hussein",الزمالك:"Zamalek",القاهرة:"Cairo",الزبير:"Al Zubair",خور:"Khor",دمشق:'Damascus',حلب:'Aleppo',عمان:'Amman',دبي:'Dubai',البصرة:'Basra',بغداد:'Baghdad',المزة:'Mezzeh',الجبيهة:'Al Jubaiha',البرشاء:'Al Barsha',حي:'District',شارع:'Street',منزل:'House',بناية:'Building',شقة:'Apartment',رقم:'No.',طريق:'Road',الاستقلال:'Independence',النصر:'Al Nasr',الثورة:'Al Thawra',الرئيسي:'Main',تجريبي:'Sample',عنوان:'Address'}
 provinces.forEach(p=>{let [en,ar]=p.split(' – ');latin[ar]=en.split(' / ')[0]})
 const alphabet='ءآأإابتثجحخدذرزسشصضطظعغفقكلمنهويةىؤئ'.split('')
 const sounds='-,A,A,I,a,b,t,th,j,h,kh,d,dh,r,z,s,sh,s,d,t,z,a,gh,f,q,k,l,m,n,h,w,y,a,a,u,i'.split(',')
@@ -233,7 +233,7 @@ function composeAddress(address,area,city){
   return true
  }).map(s=>khasib(s)?'Abu Al Khaseeb':convert(s)).join(', ')
 }
-function convert(s){return s.replace(/حي\s+الحسين(?=[،,\s]|$)/g,'Al Hussein District').replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16).replace(/،/g,',').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[ء-ي]+/g,w=>latin[w]||[...w].map(c=>sounds[alphabet.indexOf(c)]||'').join('').replace(/^./,c=>c.toUpperCase()))}
+function convert(s){return s.replace(/[ًٌٍَُِّْـ]/g,'').replace(/أبو الخصيب|ابو الخصيب|أبي الخصيب/g,'Abu Al Khaseeb').replace(/المربد\s+الجديد/g,'Al Mirbad Al Jadeed').replace(/حي\s+([ء-ي]+)(?=[،,\s]|$)/g,(all,n)=>latin[n]?latin[n]+' District':all).replace(/حي\s+الحسين(?=[،,\s]|$)/g,'Al Hussein District').replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16).replace(/،/g,',').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[ء-ي]+/g,w=>latin[w]||[...w].map(c=>sounds[alphabet.indexOf(c)]||'').join('').replace(/^./,c=>c.toUpperCase()))}
 let i=0,sy=false,oldZip=''
 function setZip(){a.zip.value='';$('#postHint').textContent=''}
 
@@ -577,7 +577,7 @@ async function preview(){
  if(result.stage==='needs_fields'){
  if(steps.includes('latinName'))result.keys=result.keys.map(k=>k==='fullName'?'latinName':k)
  const next=result.keys.find(k=>steps.includes(k)&&!field(k).value.trim())||result.keys.find(k=>steps.includes(k))
- if(next){required.add(next);i=steps.indexOf(next);returnReview=true;agree.checked=false;show();out.textContent=next==='gender'?(result.reason==='changed'?'لم يثبت اختيار الجنس في DXN. توقف الوكيل قبل المتابعة.':'تعذّر تأكيد اختيار «'+a.gender.value+'» في DXN. احتفظ بالاختيار الصحيح وأعد المحاولة.'):next==='email'?({
+ if(next){required.add(next);i=steps.indexOf(next);returnReview=true;agree.checked=false;show();out.textContent=next==='en'?(result.reason==='changed'?'تغيّر العنوان في DXN بعد التعبئة. توقّف الوكيل حتى لا يرسل عنوانًا ناقصًا.':'تعذّر تأكيد العنوان كاملًا في حقول DXN. راجع طول العنوان والكلمات الطويلة.'):next==='gender'?(result.reason==='changed'?'لم يثبت اختيار الجنس في DXN. توقف الوكيل قبل المتابعة.':'تعذّر تأكيد اختيار «'+a.gender.value+'» في DXN. احتفظ بالاختيار الصحيح وأعد المحاولة.'):next==='email'?({
  used:'أفاد DXN بأن البريد الإلكتروني مستخدم مسبقًا. لا تكرر المحاولة بهذا العنوان.',
  format:'ظهر تنبيه على صيغة البريد في DXN. راجع العنوان والمسافات.',
  unavailable:'تعذّر فتح حقل البريد في DXN. احتفظ بعنوانك وأعد المحاولة لاحقًا.',
