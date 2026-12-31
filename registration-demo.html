@@ -572,7 +572,7 @@ async function preview(){
  const result=await response.json().catch(()=>({stage:'http_'+response.status}))
  if(token!==serial)return
  if(result.stage==='review_reached'){reviewReport(result);return}
- if(result.stage==='review_unknown'||result.stage==='review_click'){out.textContent='لم يتأكد الوكيل من ظهور صفحة المراجعة. توقف دون الضغط مرة أخرى.';return}
+ if(result.stage==='review_unknown'||result.stage==='review_click'){out.textContent=(({click:'تعذّر تأكيد الضغط على «استمرار».',field:'أشار DXN إلى حقل يحتاج مراجعة، وتعذّر تحديد اسمه.',alert:'ظهر تنبيه في DXN وتعذّر ربطه بحقل محدد.',loading:'انتهت مهلة الانتظار أثناء تحميل DXN.',profile:'بقي نموذج البيانات ظاهرًا بعد الانتظار دون ظهور سبب محدد.',layout:'تغيّرت الصفحة ولم يتعرّف الوكيل على نموذج المراجعة.',session:'انقطع الاتصال بصفحة DXN أثناء التحقق.'})[result.reason]||'تعذّر التحقق من نتيجة الانتقال إلى المراجعة.')+' لم يكرر الوكيل الضغط.';return}
  if(result.stage==='profile_unknown'){out.textContent='تعذر التحقق من نموذج الملف الشخصي أو مفتاح الهاتف. توقف الوكيل قبل المتابعة.';return}
  if(result.stage==='needs_fields'){
  if(steps.includes('latinName'))result.keys=result.keys.map(k=>k==='fullName'?'latinName':k)
