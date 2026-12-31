@@ -165,7 +165,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <label>المحافظة<select name="province" required></select></label>
 <label>المحافظة أو المقاطعة<input name="region" list="governorates" required maxlength="90"></label><datalist id="governorates"></datalist><label>المدينة (اختياري)<input name="city" maxlength="90"></label>
 <label>المنطقة أو مكتب البريد (اختياري)<input name="area" list="offices" maxlength="100" placeholder="اسم المنطقة"></label><datalist id="offices"></datalist><aside id="swap" hidden><p id="swapText"></p><button type="button" id="swapBtn">تبديل المحافظة والمنطقة</button></aside><label>العنوان بالعربية أو الإنجليزية<input name="address" required maxlength="220" placeholder="الحي، الشارع، رقم المنزل"></label>
-<label>العنوان الإنجليزي للمراجعة<input name="en" required dir="ltr" maxlength="400"></label>
+<div id="enGroup" hidden>العنوان الإنجليزي للمراجعة<input type="hidden" required name="en"><label>العنوان 1<input dir="ltr" id="line1" maxlength="400" required></label><label>العنوان 2<input dir="ltr" id="line2" maxlength="400" ></label><label>العنوان 3<input dir="ltr" id="line3" maxlength="400" ></label></div>
 
 <div id="zipRow" hidden><label>الرمز البريدي<input name="zip" autocomplete="off" aria-describedby="zipAlert" dir="ltr" maxlength="16" placeholder="اتركه فارغاً للبحث التلقائي"></label><button id="zipLens" type="button" aria-label="البحث عن الرمز البريدي" aria-expanded="false" aria-controls="zipTools"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button></div>
 <div id="zipTools" hidden><div id="zipAsk"></div><div class="zipLinks"><a id="askGPT" target="_blank" rel="noopener noreferrer">ChatGPT</a><a id="askGoogle" target="_blank" rel="noopener noreferrer">Google</a><button type="button" id="copyZip">نسخ السؤال</button></div><small role="status" id="zipMsg"></small></div><p id="zipAlert" aria-live="polite" style="color:#075a4b" hidden></p>
@@ -221,6 +221,38 @@ function placeKey(s){
  const alias=Object.keys(latin).find(word=>norm(word)===key)
  return alias?norm(latin[alias]):key
 }
+function addressLines(text,caps=[30,30,30]){
+ const parts=text.trim().split(/\s*[,،]\s*/).filter(Boolean)
+ const groups=parts.length<=3?parts:[parts.slice(0,-2).join(', '),...parts.slice(-2)]
+ if(groups.every((s,i)=>s.length<=caps[i]))return groups
+ const words=parts.join(', ').split(/\s+/)
+ let best=null,score=-1
+ function split(start,rows,points){
+  if(start===words.length){
+   if(points>score){best=rows;score=points}
+   return
+  }
+  if(rows.length>=caps.length)return
+  let line=''
+  for(let j=start;j<words.length;j++){
+   line+=(line?' ':'')+words[j]
+   const comma=line.endsWith(',')
+   const part=comma?line.slice(0,-1):line
+   if(part.length>caps[rows.length])break
+   split(j+1,[...rows,part],points+(comma?100:0)+1)
+  }
+ }
+ split(0,[],0)
+ return best
+}
+const addressBoxes=[1,2,3].map(n=>$('#line'+n))
+function previewLines(){
+ const parts=addressLines(a.en.value)||[a.en.value]
+ addressBoxes.forEach((box,i)=>box.value=parts[i]||'')
+}
+for(const box of addressBoxes)box.addEventListener('input',()=>{
+ a.en.value=addressBoxes.map(x=>x.value.trim()).filter(Boolean).join(', ')
+})
 function composeAddress(address,area,city){
  const parts=address.split(/[,،\n]+/).map(s=>s.trim()).filter(Boolean)
  const places=[area,city].map(placeKey).filter(Boolean)
@@ -496,6 +528,7 @@ $('#copyZip').onclick=async()=>{
  catch{$('#zipMsg').textContent='اضغط مطولًا على السؤال لنسخه.'}
 }
 function show(){
+ $('#enGroup').hidden=true
  closeZipTools()
  $('#audit').hidden=true;$('#statement').textContent='';$('#ack').checked=false;$('#ack').disabled=true
  orderPanel.hidden=true;btn.hidden=false
@@ -521,6 +554,7 @@ function show(){
   if(dial&&!a.phone.value)a.phone.value='+'+dial
   $('#dialHelp').textContent=dial?'مفتاح '+a.residence.value+' هو ‎+'+dial+'‎. أكمل الرقم بصيغته الدولية.':'تعذر تحديد مفتاح بلد الإقامة.'
  }
+ if(k==='en')previewLines()
  if(k==='zip')checkZip()
  if(k==='area')suggest()
  if(required.has(k))out.textContent='طلب موقع DXN استكمال هذا الحقل.'
@@ -549,6 +583,7 @@ $('[data-close]').onclick=()=>d.close()
 d.onclose=reset;window.onpagehide=()=>{d.close();reset()}
 function validate(k){
  if(k==='birth')return validateBirth()
+ if(k==='en'&&!addressBoxes[0].value.trim()){out.textContent='أدخل السطر الأول من العنوان';addressBoxes[0].focus();return false}
  const el=field(k),v=el.value.trim();el.value=v
  let error=''
  if(!v&&(el.required||required.has(k)))error='أدخل '+nameOf(k)
