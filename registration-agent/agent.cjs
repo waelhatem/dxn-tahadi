@@ -203,7 +203,15 @@ async function selectGender(page,value,verify=false){
  }
 }
 
+function provinceKey(value,market){
+ const v=clean(value)
+ if(!/^(SYRIA|SYRIAN ARAB REPUBLIC|سوريا|سورية)$/.test(clean(market)))return v
+ const key=v.replace(/^(?:GOVERNORATE OF |محافظة )| (?:GOVERNORATE|PROVINCE)$/g,'').replace(/[\s–—/'’.-]/g,'')
+ const groups=['HAMA HAMAH ALHAMA ALHAMAH حماة حماه HAMAحماة حماةHAMA','HOMS HIMS حمص','ALEPPO HALAB حلب','ALHASAKAH HASAKAH ALHASAKA الحسكة','DAMASCUS DIMASHQ دمشق','DARAA DARA درعا','DEIREZZOR DAYRAZZAWR DEIRALZOUR ديرالزور','IDLIB IDLEB إدلب ادلب','LATAKIA LATTAKIA ALLADHIQIYAH اللاذقية','QUNEITRA ALQUNAYTIRAH القنيطرة','RAQQA ARRAQQAH الرقة','RURALDAMASCUS RIFDIMASHQ RURALDAMASCUSRIFDIMASHQ DAMASCUSCOUNTRYSIDE ريفدمشق','SWEIDA ASSUWAYDA SWEIDAASSUWAYDA ASSUWAYDAH السويداء','TARTUS TARTOUS طرطوس']
+ return groups.find(g=>g.split(' ').includes(key))?.split(' ')[0]||v
+}
 async function selectState(page,state,market){
+ const same=(a,b)=>provinceKey(a,market)===provinceKey(b,market)
  guard(page)
  const group=page.locator('[data-slot="form-item"]').filter({has:page.locator('label').filter({hasText:/state\s*\/\s*province|^state\b|^province\b/i})})
  const scoped=group.locator('[role=combobox]:visible')
@@ -214,9 +222,9 @@ async function selectState(page,state,market){
  if(await box.getAttribute('aria-invalid')==='true'&&await box.isDisabled())return null
  if(dash(current)&&!await box.evaluate(el=>el.hasAttribute('data-placeholder'))){
   const names=await group.locator('select option').allTextContents()
-  if(names.some(dash)&&names.every(n=>dash(n)||!n.trim()||/select state/i.test(n))||(!names.length&&match(market,'IRAQ')))return 'dash_only'
+  if(names.some(dash)&&names.every(n=>dash(n)||!n.trim()||/select state/i.test(n))||(!names.length&&(match(market,'IRAQ')||await box.isDisabled())))return 'dash_only'
  }
- if(state&&!dash(state)&&match(current,state))return 'named'
+ if(state&&!dash(state)&&same(current,state))return 'named'
  if(!await box.isEnabled())return null
  const list=page.getByRole('listbox')
  try{
@@ -227,12 +235,12 @@ async function selectState(page,state,market){
   const only=names.length===1&&dash(names[0])
   if(!only&&(!state||dash(state)))return null
   const chosen=only?names[0]:state
-  const hits=names.flatMap((n,i)=>match(n,chosen)?[i]:[])
+  const hits=names.flatMap((n,i)=>same(n,chosen)?[i]:[])
   if(hits.length!==1)return null
   await options.nth(hits[0]).click({timeout:3000})
   await list.waitFor({state:'hidden',timeout:3000})
-  const finalBox=await scoped.count()===1?scoped:page.locator('[role=combobox]:visible').filter({hasText:chosen})
-  if(await finalBox.count()!==1||!match(await finalBox.innerText(),chosen)||await finalBox.getAttribute('aria-invalid')==='true')return null
+  const finalBox=await scoped.count()===1?scoped:page.locator('[role=combobox]:visible').filter({hasText:names[hits[0]]})
+  if(await finalBox.count()!==1||!same(await finalBox.innerText(),chosen)||await finalBox.getAttribute('aria-invalid')==='true')return null
   return only?'dash_only':'named'
  }finally{
   if(await list.count())await page.keyboard.press('Escape')
@@ -492,7 +500,7 @@ async function inspectReview(page,draft,sponsorName,c){
  ['phone',/^mobile (?:number|no\.?)/i,c.phone,number],
  ['email',/^e-?mail(?: address)?\b/i,c.email],
  ['en',/^(?:(?:residential|mailing|home|street|permanent|full|contact)\s+)?address(?:\s*(?:line\s*)?(?:1|one))?(?!\s*(?:line|[23]|information|details))(?=\s|[:：*]|$)/i,draft.en,addressKey],
- ['region',/^(?:state(?:\s*\/\s*province)?|province)\b/i,draft.reviewState],
+ ['region',/^(?:state(?:\s*\/\s*province)?|province)\b/i,draft.reviewState,v=>provinceKey(v,draft.market)],
  ['city',/^city(?:\s*\/\s*town)?\b/i,draft.city],
  ['zip',/^post(?:al)? code\b/i,draft.zip],
  ['lang',/^(?:preferred )?language\b/i,draft.lang]
