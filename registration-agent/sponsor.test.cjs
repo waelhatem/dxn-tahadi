@@ -157,6 +157,14 @@ require('node:test')('address overflow uses only necessary fields and never sile
  await p.setContent('<main>Address (1): Al Mirbad Al Jadeed<br>Address (2): Al Zubair<br>Address (3): Basra<br>City: Basra</main>')
  const data={en:'Al Mirbad Al Jadeed, Al Zubair, Basra'}
  assert.equal((await inspectReview(p,data,'',{})).checks.en,'match')
+ for(const html of ['<dt>Address</dt><dd>Al Mirbad Al Jadeed<br>Al Zubair<br>Basra</dd>','<address>Al Mirbad Al Jadeed<br>Al Zubair<br>Basra</address>','<h3>Delivery Address</h3>Al Mirbad Al Jadeed<br>Al Zubair<br>Basra<br>State / Province: -']){
+  await p.setContent('<main>'+html+'</main>')
+  assert.equal((await inspectReview(p,data,'',{})).checks.en,'match')
+ }
+ for(const html of ['Address: ***<br>City: Basra','Address 2: Al Zubair<br>Address 3: Basra','Address: Al Mirbad Al Jadeed<br>Al Zubair<br>City: Basra']){
+  await p.setContent('<main>'+html+'</main>')
+  assert.notEqual((await inspectReview(p,data,'',{})).checks.en,'match')
+ }
  await p.setContent('<main>Address 1: Al Mirbad Al Jadeed<br>Address 3: Basra</main>')
  assert.notEqual((await inspectReview(p,data,'',{})).checks.en,'match')
  await p.setContent('<input maxlength="30" name="addressFull.address">')
