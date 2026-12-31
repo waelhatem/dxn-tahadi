@@ -34,7 +34,7 @@ function owner(token,sponsor){return tag('session:'+token+':'+sponsor)}
 async function decision({id,token,sponsor,action,accepted}){
  if(!/^[a-f0-9-]{36}$/.test(id||'')||!['approve','cancel'].includes(action)||action==='approve'&&accepted!==true)return false
  if(!await authorize(token,sponsor))return false
- const rows=await db(table+'?id=eq.'+id+'&owner_tag=eq.'+owner(token,sponsor)+'&phase=eq.review&expires_at=gt.now()','PATCH',{phase:action==='approve'?'approved':'cancelled'})
+ const rows=await db(table+'?id=eq.'+id+'&owner_tag=eq.'+owner(token,sponsor)+'&phase=eq.review&expires_at=gt.now','PATCH',{phase:action==='approve'?'approved':'cancelled'})
  return rows.length===1
 }
 async function agreement(page){
@@ -56,7 +56,7 @@ async function run(s,token,emit,closed){
  if(!terms)return {...report,liveBlocked:'terms'}
  const id=randomUUID(),owner_tag=owner(token,draft.sponsorNo),deadline=Date.now()+145000
  const filter=table+'?id=eq.'+id+'&owner_tag=eq.'+owner_tag
- await db(table+'?fingerprint=is.null&expires_at=lt.now()','DELETE')
+ await db(table+'?fingerprint=is.null&expires_at=lt.now','DELETE')
  await db(table,'POST',{id,owner_tag,phase:'review',expires_at:new Date(deadline).toISOString()})
  emit({...report,terms,id,stage:'awaiting_consent'})
  let reserved=false
@@ -75,7 +75,7 @@ async function run(s,token,emit,closed){
     await box.click({timeout:3500})
     await submitOnce(s,async()=>!closed()&&terms===await agreement(page),async()=>{
      if(closed()||Date.now()>=deadline)throw Error()
-     const rows=await db(filter+'&phase=eq.approved&expires_at=gt.now()','PATCH',{phase:'sending',fingerprint:tag('registration:'+s.c.email.trim().toLowerCase())})
+     const rows=await db(filter+'&phase=eq.approved&expires_at=gt.now','PATCH',{phase:'sending',fingerprint:tag('registration:'+s.c.email.trim().toLowerCase())})
      if(rows.length!==1)throw Error()
      reserved=true
     })
