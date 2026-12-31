@@ -369,27 +369,49 @@ async function reviewOnly(page,draft,sponsorName,c){
  if(await next.count()!==1||!await next.isEnabled()||!await page.getByText('Review',{exact:true}).count()||
     !await page.getByText('New Distributor Registration Form',{exact:true}).count())return unknown
  guard(page)
- await next.click({timeout:4000})
+ try{await next.click({timeout:6000})}catch{return {stage:'review_unknown',reason:'click'}}
  // Read-only after this single profile action. Never click an agreement or a final button.
- const state=await page.waitForFunction(()=>{
-  const visible=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'
-  const profile=visible(document.querySelector('input[name="sponsorCode"]'))
-  if(profile){
-   const bad=[...document.querySelectorAll('[aria-invalid=true],input:invalid')].find(visible)
-   if(bad)return {bad:bad.name||'unknown'}
-   return false
-  }
-  const text=document.body.innerText
-  if(/\bReview\b/i.test(text)&&/sponsor (code|name)/i.test(text)&&/full name|passport/i.test(text)&&/agree|declaration|terms and conditions/i.test(text))return {review:true}
-  return false
- },null,{timeout:9000}).then(h=>h.jsonValue()).catch(()=>null)
+ const state=await waitReview(page)
  if(state?.bad==='email')return emailIssue(page,'rejected')
  if(state?.bad==='mobileNo')return phoneIssue(page,'rejected')
  if(state?.bad&&Object.hasOwn(contactKeys,state.bad))return need(contactKeys[state.bad])
- if(!state?.review)return {stage:'review_unknown'}
+ if(state.key)return {...need(state.key),reason:state.reason}
+ if(!state.review)return {stage:'review_unknown',reason:state.reason}
  return inspectReview(page,draft,sponsorName,c)
 }
 
+
+async function waitReview(page,ms=16000){
+ const detect=final=>{
+  const visible=e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'
+  const all=selector=>[...document.querySelectorAll(selector)].filter(visible)
+  const profile=all('input[name="sponsorCode"],input[name="fullName"],input[name="icPassportNo"]').some(e=>!e.readOnly&&!e.disabled)
+  const alerts=all('[role=alertdialog],[role=alert],[data-sonner-toast],[data-slot=form-message],[role=dialog]').filter(e=>!e.closest('footer,nav,header')&&e.innerText.trim())
+  const warning=alerts.map(e=>e.innerText).join(' ')
+  const err=/invalid|required|already|duplicate|not valid|incorrect|failed|error|in use|مطلوب|غير صالح|مستخدم|خطأ/i.test(warning)
+  if(profile){
+   const bad=all('[aria-invalid=true],input:invalid')[0]
+   if(bad)return {bad:bad.name||'unknown',reason:'field'}
+  }
+  if(err){
+   const used=/already|duplicate|in use|مستخدم|مسجل مسبق/i.test(warning)
+   const fields=[[/e-?mail|البريد الإلكتروني/i,'email'],[/mobile|phone|الهاتف/i,'phone'],[/passport|identity|ic no|الهوية/i,'ic']].filter(([r])=>r.test(warning))
+   if(fields.length===1)return {key:fields[0][1],reason:used?'used':'rejected'}
+   return {reason:'alert'}
+  }
+  const text=document.body.innerText
+  if(!profile&&/\breview\b|مراجعة/i.test(text)&&/sponsor\s*(code|name|id)|الراعي/i.test(text)&&/full\s*name|passport|الاسم الكامل|جواز السفر/i.test(text)&&/agree|declaration|terms\s*(?:and|&)\s*conditions|أوافق|الإقرار/i.test(text))return {review:true}
+  if(!final)return false
+  return {reason:alerts.length?'alert':all('[aria-busy=true],[role=progressbar]').length?'loading':profile?'profile':'layout'}
+ }
+ try{
+  const handle=await page.waitForFunction(detect,false,{timeout:ms,polling:200})
+  return await handle.jsonValue()
+ }catch(e){
+  if(e.name==='TimeoutError')return page.evaluate(detect,true).catch(()=>({reason:'session'}))
+  return {reason:'session'}
+ }
+}
 async function inspectReview(page,draft,sponsorName,c){
  if(new URL(page.url()).origin!=='https://eworld.dxn2u.com')return {stage:'review_unknown'}
  const snapshot=await page.evaluate(()=>{
@@ -478,4 +500,4 @@ async function inspectReview(page,draft,sponsorName,c){
  const declaration=labels.length===1&&[draft.fullName,sponsorName,c.ic,c.email].filter(Boolean).every(v=>!plain(labels[0]).includes(plain(v)))&&!/password|passport|@|\d{5}|sponsor code/i.test(labels[0])?labels[0]:''
  return {stage:'review_reached',checks,reasons,declaration}
 }
-module.exports={writeAddress,selectGender,inspectReview,emailIssue,selectState,phoneIssue,contactFields,reviewOnly,selectNationality,openRegistration,readDraft,prepare,requiredFields,afterReview}
+module.exports={waitReview,writeAddress,selectGender,inspectReview,emailIssue,selectState,phoneIssue,contactFields,reviewOnly,selectNationality,openRegistration,readDraft,prepare,requiredFields,afterReview}
