@@ -159,3 +159,21 @@ require('node:test')('address overflow uses only necessary fields and never sile
  assert.equal((await inspectReview(p,{en:'House 24, Al Zubair, Basra'},'',{})).checks.en,'match')
  }finally{await b.close()}
 })
+
+require('node:test')('review distinguishes delays, errors and remaining form',async()=>{
+ const {waitReview}=require('./agent.cjs')
+ const b=await chromium.launch({executablePath:process.env.TEST_CHROME})
+ try{
+ const p=await b.newPage()
+ await p.setContent('<input name=sponsorCode>Review Sponsor Code Full Name Agreement')
+ assert.equal((await waitReview(p,350)).reason,'profile')
+ await p.setContent('<div role=alert>Email already registered</div>')
+ assert.deepEqual(await waitReview(p,600),{key:'email',reason:'used'})
+ await p.setContent('<div role=alertdialog>Unexpected error</div>')
+ assert.equal((await waitReview(p,600)).reason,'alert')
+ await p.setContent('<div>Unrecognized</div>')
+ assert.equal((await waitReview(p,350)).reason,'layout')
+ await p.setContent('<input name=sponsorCode><script>setTimeout(()=>document.body.innerText="Review Sponsor ID Full Name Terms & Conditions",9500)</script>')
+ assert.equal((await waitReview(p)).review,true)
+ }finally{await b.close()}
+})
