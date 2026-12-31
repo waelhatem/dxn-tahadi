@@ -150,7 +150,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <form autocomplete="off" novalidate><div id="single">
 
 <label>دولة التسجيل واستلام العمولات<input list="countries" name="market" required maxlength="70" placeholder="اكتب اسم الدولة"></label>
-<label>رقم عضوية الراعي<input name="sponsorNo" dir="ltr" required inputmode="numeric" pattern="[0-9]{9}" title="أدخل 9 أرقام" maxlength="9"></label>
+<label>رقم عضوية الراعي<input name="sponsorNo" dir="ltr" required inputmode="numeric" pattern="[0-9]{9}" title="أدخل 9 أرقام" maxlength="9"><small>أدخل رقم الراعي الفعلي للعضوية، حتى لو كان مختلفًا عن رقمك.</small></label>
 
 <label>الاسم الكامل كما في الوثيقة<input name="fullName" required minlength="3" maxlength="140"></label>
 <label hidden>الاسم بالإنجليزية كما في الوثيقة<input name="latinName" dir="ltr" required minlength="3" maxlength="140"><small>هذه كتابة مقترحة. راجعها وعدّلها لتطابق جواز السفر قبل المتابعة.</small></label>
@@ -189,7 +189,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <h3>نتيجة مراجعة DXN</h3><p id="auditCount"></p><div id="auditRows"></div>
 <h4>الإقرار الظاهر في صفحة المراجعة</h4><blockquote dir="auto" id="statement" style="margin:0;background:white;padding:1rem;border-radius:12px;overflow-wrap:anywhere"></blockquote>
 <label id="ackRow" hidden><input type="checkbox" id="ack"> قرأت الإقرار الظاهر وأوافق عليه لأغراض التجربة فقط.</label>
-<section hidden id="mobileActions"><h4>إقرار DXN</h4><div dir="auto" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:42vh;overflow:auto" id="termsText"></div><label><input type="checkbox" id="liveAgree" style="width:22px;height:22px"> قرأت الإقرار كاملًا وأوافق عليه بصفتي صاحب الطلب أو ممثله المخوّل. أفوّض إصدار العضوية دون شراء وحفظ بياناتها في خزنة القائد والسجل.</label><button style="background:#075949;color:white;width:100%" type="button" disabled id="approveLive">إتمام العضوية الفعلية دون شراء</button><button type="button" id="abortLive">إلغاء الطلب</button></section><p id="ackStatus" role="status"></p>
+<section hidden id="mobileActions"><p id="verifiedSponsor" dir="auto"></p><h4>إقرار DXN</h4><div dir="auto" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:42vh;overflow:auto" id="termsText"></div><label><input type="checkbox" id="liveAgree" style="width:22px;height:22px"> قرأت الإقرار كاملًا وأوافق عليه بصفتي صاحب الطلب أو ممثله المخوّل. أفوّض إصدار العضوية دون شراء وحفظ بياناتها في خزنة القائد والسجل.</label><button style="background:#075949;color:white;width:100%" type="button" disabled id="approveLive">إتمام العضوية الفعلية دون شراء</button><button type="button" id="abortLive">إلغاء الطلب</button></section><p id="ackStatus" role="status"></p>
 </section><p id="notice" role="alert"></p><img hidden id="proof" style="width:100%" alt="نتيجة الاختبار">
 <footer><button type="button" data-back>السابق</button><button type="submit">التالي</button></footer>
 <small>نسخة تجريبية • استخدم بيانات وهمية فقط</small>
@@ -617,6 +617,7 @@ function clearDecision(){
  awaiting=null
  $('#mobileActions').hidden=true
  $('#liveAgree').checked=false
+ $('#verifiedSponsor').textContent=''
  $('#termsText').textContent=''
  $('#approveLive').disabled=true
 }
@@ -659,6 +660,7 @@ async function mobileRequest(payload,seq){
    if(event.stage!=='awaiting_consent')return event
    reviewReport(event)
    $('#ackRow').hidden=true
+   $('#verifiedSponsor').textContent='الراعي في DXN — '+event.sponsorName+' • '+base.sponsor
    $('#termsText').textContent=event.terms
    awaiting={...base,id:event.id}
    $('#mobileActions').hidden=false
@@ -676,7 +678,7 @@ function liveResult(r){
   out.textContent=r.liveBlocked==='terms'?'تعذرت قراءة الإقرار كاملًا. لم يتم الإرسال.':'راجع الحقول قبل الإتمام.'
   return
  }
- const messages={auth:'سجّل الدخول في المجتمع واستخدم رقم عضويتك للراعي.',disabled:'خدمة الإتمام غير متاحة حاليًا. لم يتم إرسال التسجيل.',expired:'انتهت مهلة الموافقة دون تسجيل.',cancelled:'أُلغي الطلب.',blocked:'توقف الوكيل قبل الإرسال. تحقق من الموافقة أو وجود طلب سابق.',uncertain:'تعذّر تأكيد النتيجة. راجع سجل DXN قبل أي إعادة.',unknown:'تعذّر تأكيد صدور الرقم. لا تكرر الإرسال قبل مراجعة السجل.'}
+ const messages={auth_unavailable:'تعذّر التحقق من جلسة المجتمع مؤقتًا. احتفظ برقم الراعي وأعد المحاولة لاحقًا.',auth:'سجّل الدخول بحسابك النشط في المجتمع. لا يلزم دخول الراعي.',disabled:'خدمة الإتمام غير متاحة حاليًا. لم يتم إرسال التسجيل.',expired:'انتهت مهلة الموافقة دون تسجيل.',cancelled:'أُلغي الطلب.',blocked:'توقف الوكيل قبل الإرسال. تحقق من الموافقة أو وجود طلب سابق.',uncertain:'تعذّر تأكيد النتيجة. راجع سجل DXN قبل أي إعادة.',unknown:'تعذّر تأكيد صدور الرقم. لا تكرر الإرسال قبل مراجعة السجل.'}
  if(r.stage!=='completed'){out.textContent=messages[r.stage]||'لم يكتمل الطلب.';return}
  $('#audit').hidden=true;btn.hidden=back.hidden=true
  out.textContent='رقم العضوية '+r.code+' • بانتظار تفعيل البريد. '+(r.stored?'تم الحفظ في السجل وصندوق الخزنة.':'لم يتأكد الحفظ. احتفظ بالبيانات ولا تعد التسجيل.')
@@ -697,7 +699,7 @@ async function preview(){
  if(mobileMode){
   try{result=await mobileRequest({read:true,review:true,contact:{residence:nation(),ic:a.ic.value,email:a.email.value,phone:a.phone.value.replace(/[\s()-]/g,'')},sponsor:a.sponsorNo.value,draft},token)}catch{result={stage:awaiting?.sent?'uncertain':'cancelled'}}
   if(token!==serial)return
-  if(['completed','review_reached','auth','disabled','expired','cancelled','blocked','uncertain','unknown'].includes(result.stage)){liveResult(result);return}
+  if(['completed','review_reached','auth','auth_unavailable','disabled','expired','cancelled','blocked','uncertain','unknown'].includes(result.stage)){liveResult(result);return}
  }else{
  const response=await fetch('/api/dxn-preview',{method:'POST',headers:{'Content-Type':'application/json','X-Draft-Test':'1'},body:JSON.stringify({read:true,review:true,contact:{residence:nation(),ic:a.ic.value,email:a.email.value,phone:a.phone.value.replace(/[\s()-]/g,'')},sponsor:a.sponsorNo.value,draft})})
  result=await response.json().catch(()=>({stage:'http_'+response.status}))
