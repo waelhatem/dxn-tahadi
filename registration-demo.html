@@ -48,7 +48,8 @@ footer{display:flex;gap:12px;margin-top:20px}footer button{padding:12px 17px;bac
 #reveal{color:#043936;background:#ffe4a3;border-radius:9px;padding:5px 12px;font-size:14px}
 #secret{letter-spacing:1px;font-size:17px}
 #dataReview summary{cursor:pointer;font-weight:800;padding:10px 0}
-#swap{background:#fff5d9;padding:12px;border-radius:12px}#swapBtn{background:#055848;color:white;padding:9px 15px;border-radius:10px}[data-summary] div{border-bottom:1px solid #d3e4dd;padding:8px 0;line-height:1.5}[data-summary] small{display:block;color:#42675f;margin:0}[data-summary] bdi{display:block;font-weight:800;text-align:start;overflow-wrap:anywhere}.dob{border:none;padding:0;margin:14px 0;min-width:0}.dob legend{padding:0;font-weight:800}.dob legend:before{content:"* ";color:#be2435}.dob div{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:9px;direction:rtl}.dob span{min-width:0;color:#29584e;font-size:15px}.dob input{text-align:center;padding:8px 3px;font:700 18px Arial;min-width:0}.dob input::placeholder{color:#80958e;font-weight:400}</style><!--Copyright 2018 Boutros International. (http://www.boutrosfonts.com)
+#swap{background:#fff5d9;padding:12px;border-radius:12px}#swapBtn{background:#055848;color:white;padding:9px 15px;border-radius:10px}[data-summary] div{border-bottom:1px solid #d3e4dd;padding:8px 0;line-height:1.5}[data-summary] small{display:block;color:#42675f;margin:0}[data-summary] bdi{display:block;font-weight:800;text-align:start;overflow-wrap:anywhere}.dob{border:none;padding:0;margin:14px 0;min-width:0}.dob legend{padding:0;font-weight:800}.dob legend:before{content:"* ";color:#be2435}.dob div{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:9px;direction:rtl}.dob span{min-width:0;color:#29584e;font-size:15px}.dob input{text-align:center;padding:8px 3px;font:700 18px Arial;min-width:0}.dob input::placeholder{color:#80958e;font-weight:400}#zipRow:not([hidden]){display:flex;gap:8px;align-items:flex-end}#zipRow label{flex:1;min-width:0;margin:0}#zipRow input{margin-bottom:0;font-size:16px}#zipLens{display:grid;place-items:center;width:48px;height:48px;padding:0;background:#07594c;color:#ffe6a0;border-radius:14px;margin:0;flex:none}#zipTools{margin:12px 0;background:#edf8f4;padding:12px;border-radius:14px;font-size:15px}#zipAsk{overflow-wrap:anywhere;user-select:all}.zipLinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.zipLinks a,#copyZip{font:inherit;text-align:center;text-decoration:none;background:white;color:#07594c;border:1px solid #b6d6cb;border-radius:12px;flex:1;padding:10px 6px;white-space:nowrap;margin:0;min-height:44px}
+</style><!--Copyright 2018 Boutros International. (http://www.boutrosfonts.com)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -166,7 +167,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <label>المنطقة أو مكتب البريد (اختياري)<input name="area" list="offices" maxlength="100" placeholder="اسم المنطقة"></label><datalist id="offices"></datalist><aside id="swap" hidden><p id="swapText"></p><button type="button" id="swapBtn">تبديل المحافظة والمنطقة</button></aside><label>العنوان بالعربية أو الإنجليزية<input name="address" required maxlength="220" placeholder="الحي، الشارع، رقم المنزل"></label>
 <label>العنوان الإنجليزي للمراجعة<input name="en" required dir="ltr" maxlength="400"></label>
 
-<label>الرمز البريدي<input name="zip" autocomplete="off" aria-describedby="zipAlert" dir="ltr" maxlength="16" placeholder="اتركه فارغاً للبحث التلقائي"></label><p id="zipAlert" aria-live="polite" style="color:#075a4b" hidden></p>
+<div id="zipRow" hidden><label>الرمز البريدي<input name="zip" autocomplete="off" aria-describedby="zipAlert" dir="ltr" maxlength="16" placeholder="اتركه فارغاً للبحث التلقائي"></label><button id="zipLens" type="button" aria-label="البحث عن الرمز البريدي" aria-expanded="false" aria-controls="zipTools"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button></div>
+<div id="zipTools" hidden><div id="zipAsk"></div><div class="zipLinks"><a id="askGPT" target="_blank" rel="noopener noreferrer">ChatGPT</a><a id="askGoogle" target="_blank" rel="noopener noreferrer">Google</a><button type="button" id="copyZip">نسخ السؤال</button></div><small role="status" id="zipMsg"></small></div><p id="zipAlert" aria-live="polite" style="color:#075a4b" hidden></p>
 <div id="postal"><div id="choices"></div><p id="postHint"></p>
 <small>عند ترك الرمز فارغاً، تُستخدم أسماء المناطق فقط للبحث عبر Photon عند المراجعة. © <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">OpenStreetMap</a></small></div><label>الهاتف مع مفتاح بلد الإقامة<input name="phone" type="tel" dir="ltr" required maxlength="24" placeholder="+…" title="أدخل الرقم مع مفتاح بلد الإقامة"><small id="dialHelp"></small></label>
 <label>البريد الإلكتروني للتفعيل<input name="email" type="email" dir="ltr" required maxlength="254"></label><label>اللغة المفضلة<select required name="lang"><option>English</option><option>العربية</option></select></label>
@@ -473,7 +475,28 @@ function reviewReport(result){
  btn.hidden=true
  out.textContent='توقف الوكيل عند المراجعة. لم يقبل الاتفاقية أو ينشئ عضوية أو يجرِ شراءً أو يحفظ في الخزنة.'
 }
+function closeZipTools(){
+ $('#zipTools').hidden=true
+ $('#zipLens').setAttribute('aria-expanded','false')
+ $('#zipAsk').textContent=$('#zipMsg').textContent=''
+ for(const id of ['#askGoogle','#askGPT'])$(id).removeAttribute('href')
+}
+$('#zipLens').onclick=()=>{
+ if(!$('#zipTools').hidden)return closeZipTools()
+ const places=[a.area.value,a.city.value,field('region').value,a.residence.value].map(s=>s.trim()).filter((s,i,all)=>s&&s!=='-'&&all.findIndex(x=>placeKey(x)===placeKey(s))===i)
+ const q='ما الرمز البريدي لمنطقة '+places.join('، ')+'؟ تحقّق من دليل البريد الرسمي واذكر مكتب البريد والمصدر.'
+ $('#zipAsk').textContent=q
+ $('#askGPT').href='https://chatgpt.com/?q='+encodeURIComponent(q)
+ $('#askGoogle').href='https://www.google.com/search?q='+encodeURIComponent('الرمز البريدي '+places.join('، '))
+ $('#zipTools').hidden=false
+ $('#zipLens').setAttribute('aria-expanded','true')
+}
+$('#copyZip').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('#zipAsk').textContent);$('#zipMsg').textContent='نُسخ السؤال. يمكنك لصقه في أي مساعد ذكي.'}
+ catch{$('#zipMsg').textContent='اضغط مطولًا على السؤال لنسخه.'}
+}
 function show(){
+ closeZipTools()
  $('#audit').hidden=true;$('#statement').textContent='';$('#ack').checked=false;$('#ack').disabled=true
  orderPanel.hidden=true;btn.hidden=false
 
@@ -483,7 +506,7 @@ function show(){
  $('#single').hidden=!k;$('#confirm').hidden=!!k
  for(const e of f.querySelectorAll('#single>label,.dob'))e.hidden=true
  for(const e of f.querySelectorAll('#single input,#single select'))e.disabled=true
- $('#postal').hidden=k!=='zip';$('#zipAlert').hidden=true;$('#swap').hidden=true
+ $('#zipRow').hidden=k!=='zip';$('#postal').hidden=k!=='zip';$('#zipAlert').hidden=true;$('#swap').hidden=true
  back.hidden=i===0
  $('#phasePic').src=document.querySelectorAll('.scene img')[Math.floor(i/6)%3].src
  $('progress').max=steps.length+1;$('progress').value=i+1
