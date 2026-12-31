@@ -52,9 +52,10 @@ module.exports=async(req,res)=>{
   const box=page.locator('input[name="addressFull.address"]:visible')
   await box.waitFor()
   const rows=[]
-  for(const s of ['Sample District, Test City, Basra','Street 15, House 24, Sample Test District, Test City, Basra','Sample District Test City Basra']){
-   await box.fill(s);await box.blur();await page.waitForTimeout(300)
-   rows.push(await box.evaluate(e=>[e.value,e.maxLength,e.getAttribute('aria-invalid'),e.closest('[data-slot=form-item]')?.innerText]))
+  for(const s of ['Sample District','Sample District, Al Zubair, Basra','Street 15, House 24, Sample Test District, Test City, Basra, Iraq']){
+   const pass=await worker.writeAddress(page,s)
+   const data=await page.locator('input[name^="addressFull.address"]:visible').evaluateAll(es=>es.map(e=>[e.maxLength,e.value.length]))
+   rows.push({pass,data})
   }
   return res.json(rows)
   }
