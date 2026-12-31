@@ -14,14 +14,7 @@ async function db(path,method='GET',body){
 }
 async function authorize(token,sponsor){
  if(typeof token!=='string'||typeof sponsor!=='string'||!/^[0-9a-f-]{36}$/i.test(token)||!/^\d{9}$/.test(sponsor))return false
- const uid=await db('rpc/app_current_user_id','POST',{p_token:token})
- if(typeof uid!=='string'||!/^[0-9a-f-]{36}$/i.test(uid))return false
- const [row]=await db('app_users?select=role,member_id&active=eq.true&id=eq.'+uid)
- if(row?.role==='leader')return true
- if(row?.role!=='member'||!row.member_id)return false
- const [m]=await db('members?select=member_no&id=eq.'+encodeURIComponent(row.member_id))
- // The operator is authenticated by the community. DXN resolves the chosen sponsor separately.
- return !!String(m?.member_no||'').trim()
+ return (await db('rpc/dxn_mobile_actor_v1','POST',{p_token:token}))===true
 }
 async function ready(){
  if(process.env.DXN_AGENT_INBOX!=='enabled')return false
