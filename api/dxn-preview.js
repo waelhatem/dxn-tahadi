@@ -45,20 +45,7 @@ module.exports=async(req,res)=>{
    await retail.waitFor({state:'hidden',timeout:4000})
   }
   stage='intro_click'
-  await enter.click({trial:probe&&req.query.field!=="addr",timeout:14000})
-  if(probe&&req.query.field==='addr'){
-  await page.getByText('-- Select Country --',{exact:true}).click()
-  await page.getByRole('option',{name:'IRAQ',exact:true}).click()
-  const box=page.locator('input[name="addressFull.address"]:visible')
-  await box.waitFor()
-  const rows=[]
-  for(const s of ['Sample District','Sample District, Al Zubair, Basra','Street 15, House 24, Sample Test District, Test City, Basra, Iraq']){
-   const pass=await worker.writeAddress(page,s)
-   const data=await page.locator('input[name^="addressFull.address"]:visible').evaluateAll(es=>es.map(e=>[e.maxLength,e.value.length]))
-   rows.push({pass,data})
-  }
-  return res.json(rows)
-  }
+  await enter.click({trial:probe,timeout:14000})
   if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
