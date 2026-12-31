@@ -45,7 +45,21 @@ module.exports=async(req,res)=>{
    await retail.waitFor({state:'hidden',timeout:4000})
   }
   stage='intro_click'
-  await enter.click({trial:probe,timeout:14000})
+  await enter.click({trial:probe&&req.query.field!=="nat",timeout:14000})
+  if(probe&&req.query.field==='nat'){
+  await page.getByText('-- Select Country --',{exact:true}).click()
+  await page.getByRole('option',{name:req.query.market==='AE'?'UNITED ARAB EMIRATES':'IRAQ',exact:true}).click()
+  await page.getByText('-- Select Nationality --',{exact:true}).click()
+  const box=page.getByRole('dialog').filter({has:page.getByRole('combobox')})
+  await box.waitFor()
+  await page.waitForTimeout(650)
+  const labels=await box.locator('[role=option],[cmdk-item]').allInnerTexts()
+  const lines=(await box.innerText()).split('\n')
+  await page.keyboard.press('Escape')
+  const uae=labels.find(x=>/EMIR|UAE|U\.A\.E/i.test(x))
+  const ok=uae?await worker.selectNationality(page,uae):false
+  return res.json({labels,lines:labels.length?[]:lines,ok})
+  }
   if(probe)return res.json({stage:'intro_clickable',dismissed})
   stage='profile'
   await page.getByText('-- Select Country --',{exact:true}).waitFor()
