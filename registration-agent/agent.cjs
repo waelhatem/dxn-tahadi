@@ -48,21 +48,42 @@ async function selectNationality(page,raw){
  return selected.waitFor({state:'visible',timeout:4500}).then(()=>true,()=>false)
 }
 
+function addressLines(text,caps=[30,30,30]){
+ const parts=text.trim().split(/\s*[,،]\s*/).filter(Boolean)
+ const groups=parts.length<=3?parts:[parts.slice(0,-2).join(', '),...parts.slice(-2)]
+ if(groups.every((s,i)=>s.length<=caps[i]))return groups
+ const words=parts.join(', ').split(/\s+/)
+ let best=null,score=-1
+ function split(start,rows,points){
+  if(start===words.length){
+   if(points>score){best=rows;score=points}
+   return
+  }
+  if(rows.length>=caps.length)return
+  let line=''
+  for(let j=start;j<words.length;j++){
+   line+=(line?' ':'')+words[j]
+   const comma=line.endsWith(',')
+   const part=comma?line.slice(0,-1):line
+   if(part.length>caps[rows.length])break
+   split(j+1,[...rows,part],points+(comma?100:0)+1)
+  }
+ }
+ split(0,[],0)
+ return best
+}
 async function writeAddress(page,text,verify=false){
  guard(page)
- let rest=text.trim().replace(/\s+/g,' ')
  const fields=[]
  for(const suffix of ['','2','3']){
   const field=page.locator('input[name="addressFull.address'+suffix+'"]:visible')
-  if(await field.count()!==1){if(rest)return false;continue}
+  if(await field.count()!==1)break
   const cap=await field.evaluate(e=>e.maxLength>0?e.maxLength:400)
-  const cut=rest.length<=cap?rest.length:rest.lastIndexOf(' ',cap)
-  if(cut<0)return false
-  const part=rest.slice(0,cut)
-  rest=rest.slice(cut).trim()
-  fields.push({field,part})
+  fields.push({field,cap})
  }
- if(rest||!fields[0]?.part)return false
+ const parts=addressLines(text,fields.map(e=>e.cap))
+ if(!parts?.[0])return false
+ fields.forEach((e,i)=>e.part=parts[i]||'')
  for(const {field,part} of fields){
   if(!verify&&part){
    if(!await field.isEditable())return false
@@ -421,7 +442,10 @@ async function inspectReview(page,draft,sponsorName,c){
     .filter(e=>e.getClientRects().length&&!e.closest('header,footer,nav,[role=banner]'))
     .map(e=>e.closest('label')||e.labels?.[0]||e.closest('[data-slot=form-item]')||e.parentElement)
     .map(e=>e?.innerText?.trim()).filter(s=>s&&s.length<1600&&/I (?:hereby |have |fully )?(?:agree|read|confirm|declare|accept|acknowledge)|أوافق|أقر/.test(s)&&!/cookie|ملفات تعريف/i.test(s))
-  return {lines,labels:[...new Set(labels)]}
+  const addressInputs=[...root.querySelectorAll('input[name^="addressFull.address"],textarea[name^="addressFull.address"]')]
+   .filter(e=>/^addressFull[.]address[123]?$/.test(e.name)&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible'&&(e.readOnly||e.disabled))
+   .map(e=>[e.name.slice('addressFull.address'.length)||'1',e.value.trim()])
+  return {addressInputs,lines,labels:[...new Set(labels)]}
  })
  const {lines,labels}=snapshot
  const plain=x=>clean(x).replace(/\s*[,،]\s*/g,',')
@@ -464,6 +488,41 @@ async function inspectReview(page,draft,sponsorName,c){
  const checks={},reasons={}
  for(const [key,rx,expected,normalize=plain] of entries){
   if(!expected)continue
+  if(key==='en'){
+   const slots=[new Set(),new Set(),new Set()]
+   let masked=false
+   const add=(n,v)=>{
+    if(!v||/^(?:-|–|—|N\/A)$/i.test(v))return
+    if(/[*•…]|^x{3,}/i.test(v)){masked=true;return}
+    slots[n-1].add(addressKey(v))
+   }
+   for(const [n,v] of snapshot.addressInputs)add(+n,v)
+   const label=/^(?:(?:residential|mailing|home|street|permanent|full|contact|correspondence|registered|postal|current|distributor)\s+)?(?:address|العنوان)(?:\s*(?:line|سطر)?\s*[(#[]?\s*0?([123])[\])]?)?(?:\s*\*)?(?:\s*[:：]\s*|\s+|$)/i
+   const boundary=s=>label.test(s)||entries.some(([k,r])=>k!=='en'&&r.test(s))||/^(?:declaration|terms|back|continue|edit|personal information|beneficiary|address details|address information)\b/i.test(s)
+   for(let i=0;i<lines.length;i++){
+    const m=lines[i].match(label)
+    if(!m)continue
+    let value=lines[i].slice(m[0].length).trim()
+    if(/^(?:information|details|line|section)$/i.test(value))value=''
+    let j=i+1
+    if(/^[:：]$/.test(lines[j]))j++
+    if(!value&&lines[j]&&!boundary(lines[j]))value=lines[j++]
+    if(!value)continue
+    for(let n=1;n<3&&lines[j]&&!boundary(lines[j]);n++){
+     if(!addressKey(expected).startsWith(addressKey(value)+' '))break
+     value+=' '+lines[j++]
+    }
+    add(Number(m[1]||1),value)
+   }
+   if(masked||!slots[0].size||slots.some(s=>s.size>1)){
+    checks.en='unknown'
+    reasons.en=slots.some(s=>s.size>1)?'multiple':'unreadable'
+   }else{
+    const actual=slots.flatMap(s=>[...s]).join(' ')
+    checks.en=actual===addressKey(expected)?'match':'different'
+   }
+   continue
+  }
   const values=[]
   for(let i=0;i<lines.length;i++){
    if(!rx.test(lines[i]))continue
@@ -471,20 +530,6 @@ async function inspectReview(page,draft,sponsorName,c){
    let value=rest||lines[i+1]
    if(value===':'||value==='：')value=lines[i+2]
    if(key==='market'&&/^(?:code|of residence|of birth|calling code|of origin)\b/i.test(value))continue
-   if(key==='en'&&/^(?:address|address line 1|address 1|address information|address details)$/i.test(value))continue
-   if(key==='en'&&value){
-    const tail=lines[i+(rest?1:2)]
-    if(value.endsWith(',')&&tail&&!/^address/i.test(tail)&&!entries.some(([,r])=>r.test(tail)))value+=' '+tail
-    for(const n of [2,3]){
-     const lineRx=new RegExp('^address\\s*(?:line\\s*)?'+n+'\\b','i')
-     const extra=lines.flatMap((s,j)=>{
-      if(!lineRx.test(s))return []
-      const v=s.replace(lineRx,'').replace(/^\s*[:：]?\s*/,'')||lines[j+1]
-      return !v||/^(-|N\/A|address\b)/i.test(v)||entries.some(([,r])=>r.test(v))?[]:[v]
-     })
-     if(extra.length)value+=' '+extra.join(' ')
-    }
-   }
    if(!value||/^x{3,}/i.test(value)||entries.some(([,pattern])=>pattern.test(value)&&pattern!==rx)||/[*•…]/.test(value))continue
    values.push(normalize(value))
   }
