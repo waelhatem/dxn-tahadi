@@ -150,9 +150,16 @@ require('node:test')('address overflow uses only necessary fields and never sile
  for(const [i,en] of ['House 24','Al Mirbad Al Jadeed, Al Zubair, Basra','Street 15, House 24, Sample Test District, Test City, Basra, Iraq'].entries()){
   assert(await writeAddress(p,en))
   const lines=await p.locator('input').evaluateAll(es=>es.map(e=>e.value).filter(Boolean))
-  assert.equal(lines.length,i+1)
-  assert.equal(lines.join(' '),en)
+  assert.equal(lines.length,i===0?1:3)
+  if(i===1)assert.deepEqual(lines,['Al Mirbad Al Jadeed','Al Zubair','Basra'])
+  assert.equal(lines.join(' ').replaceAll(',',''),en.replaceAll(',',''))
  }
+ await p.setContent('<main>Address (1): Al Mirbad Al Jadeed<br>Address (2): Al Zubair<br>Address (3): Basra<br>City: Basra</main>')
+ const data={en:'Al Mirbad Al Jadeed, Al Zubair, Basra'}
+ assert.equal((await inspectReview(p,data,'',{})).checks.en,'match')
+ await p.setContent('<main>Address 1: Al Mirbad Al Jadeed<br>Address 3: Basra</main>')
+ assert.notEqual((await inspectReview(p,data,'',{})).checks.en,'match')
+ await p.setContent('<input maxlength="30" name="addressFull.address">')
  assert.equal(await writeAddress(p,'X'.repeat(31)),false)
  assert.equal(await writeAddress(p,'House '.repeat(20)),false)
  await p.setContent('<main>Address: House 24,<br>Address Line 2: Al Zubair<br>Address Line 3: Basra<br>City: Basra</main>')
