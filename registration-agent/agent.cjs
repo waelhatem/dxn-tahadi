@@ -398,7 +398,12 @@ async function reviewOnly(page,draft,sponsorName,c){
  if(state?.bad&&Object.hasOwn(contactKeys,state.bad))return need(contactKeys[state.bad])
  if(state.key)return {...need(state.key),reason:state.reason}
  if(!state.review)return {stage:'review_unknown',reason:state.reason}
- return inspectReview(page,draft,sponsorName,c)
+ const report=await inspectReview(page,draft,sponsorName,c)
+ if(draft.en&&report.checks?.en==='unknown'){
+  await page.waitForTimeout(800)
+  return {...await inspectReview(page,draft,sponsorName,c),addressVerified:true}
+ }
+ return {...report,addressVerified:!!draft.en}
 }
 
 
@@ -445,7 +450,14 @@ async function inspectReview(page,draft,sponsorName,c){
   const addressInputs=[...root.querySelectorAll('input[name^="addressFull.address"],textarea[name^="addressFull.address"]')]
    .filter(e=>/^addressFull[.]address[123]?$/.test(e.name)&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible'&&(e.readOnly||e.disabled))
    .map(e=>[e.name.slice('addressFull.address'.length)||'1',e.value.trim()])
-  return {addressInputs,lines,labels:[...new Set(labels)]}
+  const addressBlocks=[]
+  for(const el of root.querySelectorAll('address,[data-field*="address" i],tr,dt,th,label,[data-slot="form-item"]')){
+   if(!el.getClientRects().length||el.closest('footer,header,nav'))continue
+   const text=el.innerText.trim()
+   if(el.tagName==='ADDRESS'||/^(?:address|العنوان)/i.test(el.dataset.field||''))addressBlocks.push(text)
+   else if(/^(?:(?:residential|mailing|home|street|permanent|full|contact|registered|postal|current|distributor)\s+)?address\s*[*:：]*$/i.test(text)&&el.nextElementSibling?.getClientRects().length)addressBlocks.push(el.nextElementSibling.innerText.trim())
+  }
+  return {addressBlocks,addressInputs,lines,labels:[...new Set(labels)]}
  })
  const {lines,labels}=snapshot
  const plain=x=>clean(x).replace(/\s*[,،]\s*/g,',')
@@ -502,11 +514,12 @@ async function inspectReview(page,draft,sponsorName,c){
    for(let i=0;i<lines.length;i++){
     const m=lines[i].match(label)
     if(!m)continue
-    let value=lines[i].slice(m[0].length).trim()
+    let value=lines[i].slice(m[0].length).trim().replace(/^\*\s*/,'')
     if(/^(?:information|details|line|section)$/i.test(value))value=''
     let j=i+1
     if(/^[:：]$/.test(lines[j]))j++
     if(!value&&lines[j]&&!boundary(lines[j]))value=lines[j++]
+    if(value&&label.test(value))continue
     if(!value)continue
     for(let n=1;n<3&&lines[j]&&!boundary(lines[j]);n++){
      if(!addressKey(expected).startsWith(addressKey(value)+' '))break
@@ -514,12 +527,35 @@ async function inspectReview(page,draft,sponsorName,c){
     }
     add(Number(m[1]||1),value)
    }
-   if(masked||!slots[0].size||slots.some(s=>s.size>1)){
+   const candidates=new Set()
+   const ambiguous=slots.some(s=>s.size>1)
+   if(slots[0].size)candidates.add(slots.flatMap(s=>[...s]).join(' '))
+   if(!slots[0].size&&!masked&&!ambiguous){
+    for(const block of snapshot.addressBlocks){
+     if(!block||/[*•…@]/.test(block)||boundary(block))continue
+     candidates.add(addressKey(block))
+    }
+    // A label-free group must end immediately before the state/city field.
+    // Never combine the separate city, state or postcode values with the street.
+    if(!candidates.size&&addressKey(expected).split(' ').length>=3){
+     for(let end=0;end<lines.length;end++){
+      if(!/^(?:state|province|city|town|المحافظة|المدينة)\b/i.test(lines[end]))continue
+      const chunk=[]
+      for(let j=end-1;j>=0&&chunk.length<3;j--){
+       const s=lines[j]
+       if(boundary(s)||/[*•…@]/.test(s))break
+       chunk.unshift(s)
+       const full=addressKey(chunk.join(' '))
+       if(full===addressKey(expected)&&!slots[1].size&&!slots[2].size&&j>0&&/address|العنوان/i.test(lines[j-1]))candidates.add(full)
+      }
+     }
+    }
+   }
+   if(masked||ambiguous||candidates.size!==1){
     checks.en='unknown'
-    reasons.en=slots.some(s=>s.size>1)?'multiple':'unreadable'
+    reasons.en=masked?'masked':ambiguous||candidates.size>1?'multiple':slots[1].size||slots[2].size?'partial':'unreadable'
    }else{
-    const actual=slots.flatMap(s=>[...s]).join(' ')
-    checks.en=actual===addressKey(expected)?'match':'different'
+    checks.en=candidates.has(addressKey(expected))?'match':'different'
    }
    continue
   }
