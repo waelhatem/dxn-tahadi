@@ -517,20 +517,22 @@ async function inspectReview(page,draft,sponsorName,c){
     slots[n-1].add(addressKey(v))
    }
    for(const [n,v] of snapshot.addressInputs)add(+n,v)
-   const label=/^(?:(?:residential|mailing|home|street|permanent|full|contact|correspondence|registered|postal|current|distributor)\s+)?(?:address|العنوان)(?:\s*(?:line|سطر)?\s*[(#[]?\s*0?([123])[\])]?)?(?:\s*\*)?(?:\s*[:：]\s*|\s+|$)/i
-   const boundary=s=>label.test(s)||entries.some(([k,r])=>k!=='en'&&r.test(s))||/^(?:declaration|terms|back|continue|edit|personal information|beneficiary|address details|address information)\b/i.test(s)
+   const label=/^(?:(?:shipping|delivery|billing|member|residence|residential|mailing|home|street|permanent|full|contact|correspondence|registered|postal|current|distributor)\s+)?(?:address|العنوان)(?:\s*\((?:english|in english)\)|\s+(?:details|information|in english|بالإنجليزية))?(?:\s*(?:line|سطر)?\s*[(#[]?\s*0?([123])[\])]?)?(?:\s*\*)?(?:\s*[:：]\s*|\s+|$)/i
+   const boundary=s=>/^(?:المحافظة|المدينة|الرمز البريدي|country|district|town|zip code|postal code|governorate|region)(?=\s|[:：*]|$)/i.test(s)||label.test(s)||entries.some(([k,r])=>k!=='en'&&r.test(s))||/^(?:declaration|terms|back|continue|edit|personal information|beneficiary|address details|address information)\b/i.test(s)
    for(let i=0;i<lines.length;i++){
-    const m=lines[i].match(label)
+    const row=digits(lines[i]).replace(/[\u200b-\u200f\u202a-\u202e]/g,'').replace(/^(address\s+line)\s+(one|two|three)\b/i,(_,a,b)=>a+' '+({one:1,two:2,three:3})[b.toLowerCase()])
+    const m=row.match(label)
     if(!m)continue
-    let value=lines[i].slice(m[0].length).trim().replace(/^\*\s*/,'')
+    let value=row.slice(m[0].length).trim().replace(/^\*\s*/,'')
     if(/^(?:information|details|line|section)$/i.test(value))value=''
     let j=i+1
     if(/^[:：]$/.test(lines[j]))j++
-    if(!value&&lines[j]&&!boundary(lines[j]))value=lines[j++]
+    if(!value&&lines[j]&&!boundary(lines[j]))value=lines[j++].replace(/^[:：]\s*/,'')
     if(value&&label.test(value))continue
     if(!value)continue
     for(let n=1;n<3&&lines[j]&&!boundary(lines[j]);n++){
-     if(!addressKey(expected).startsWith(addressKey(value)+' '))break
+     const prefix=slots.slice(0,Number(m[1]||1)-1).flatMap(s=>[...s])
+     if(!addressKey(expected).startsWith([...prefix,addressKey(value)].join(' ')+' '))break
      value+=' '+lines[j++]
     }
     add(Number(m[1]||1),value)
@@ -545,16 +547,16 @@ async function inspectReview(page,draft,sponsorName,c){
     }
     // A label-free group must end immediately before the state/city field.
     // Never combine the separate city, state or postcode values with the street.
-    if(!candidates.size&&addressKey(expected).split(' ').length>=3){
+    if(!candidates.size&&addressKey(expected)){
      for(let end=0;end<lines.length;end++){
-      if(!/^(?:state|province|city|town|المحافظة|المدينة)\b/i.test(lines[end]))continue
+      if(!/^(?:state|province|city|town|المحافظة|المدينة)(?=\s|[:：*/]|$)/i.test(lines[end]))continue
       const chunk=[]
       for(let j=end-1;j>=0&&chunk.length<3;j--){
        const s=lines[j]
        if(boundary(s)||/[*•…@]/.test(s))break
        chunk.unshift(s)
        const full=addressKey(chunk.join(' '))
-       if(full===addressKey(expected)&&!slots[1].size&&!slots[2].size&&j>0&&/address|العنوان/i.test(lines[j-1]))candidates.add(full)
+       if(full===addressKey(expected)&&!slots[1].size&&!slots[2].size&&j>0&&/^(?:address|العنوان)(?:\s+(?:details|information))?\s*[:：*]*$/i.test(lines[j-1]))candidates.add(full)
       }
      }
     }
