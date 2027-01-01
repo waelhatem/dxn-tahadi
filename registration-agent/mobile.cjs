@@ -62,6 +62,20 @@ async function agreement(page){
   return text.split('\n').filter(l=>!heading.test(l)).join(' ').trim().length>=100?text:''
  })
 }
+function attemptKey(email){return tag('registration:'+email.trim().toLowerCase())}
+async function alreadyReserved(email){
+ const rows=await db(table+'?fingerprint=eq.'+attemptKey(email)+'&select=phase&limit=1')
+ if(!Array.isArray(rows))throw Error('storage')
+ return rows.length>0
+}
+async function settle(filter,stage){
+ // The receipt is authoritative. Never release the unique key after a possible submission.
+ const phase=stage==='completed'?'completed':'uncertain'
+ try{
+  const rows=await db(filter+'&phase=eq.sending','PATCH',{phase})
+  if(rows.length!==1)throw Error('settle')
+ }catch{console.warn('DXN preview: outcome status write not confirmed')}
+}
 async function run(s,token,emit,closed){
  const {page,draft,report}=s
  if(!valid(report))return {...report,liveBlocked:'fields'}
@@ -86,17 +100,23 @@ async function run(s,token,emit,closed){
     const result=await withConfirmation(s,async()=>{
      await submitOnce(s,async()=>!closed()&&terms===await agreement(page),async()=>{
       if(closed()||Date.now()>=deadline)throw Error()
-      const rows=await db(filter+'&phase=eq.approved&expires_at=gt.now','PATCH',{phase:'sending',fingerprint:tag('registration:'+s.c.email.trim().toLowerCase())})
+      const rows=await db(filter+'&phase=eq.approved&expires_at=gt.now','PATCH',{phase:'sending',fingerprint:attemptKey(s.c.email)})
       if(rows.length!==1)throw Error()
       reserved=true
      })
      return finish(s,async()=>'skip',undefined,30000)
     })
-    await db(filter,'PATCH',{phase:result.stage==='completed'?'completed':'uncertain'}).catch(()=>{})
+    await settle(filter,result.stage)
     return result
    }
   }
   return {stage:'expired'}
- }catch{return {stage:reserved?'uncertain':'blocked'}}
+ }catch{
+  if(!reserved)return {stage:'blocked'}
+  await settle(filter,'uncertain')
+  const reason=s.checkpoint||'submission'
+  console.warn('DXN preview: result unverified',reason)
+  return {stage:'uncertain',reason}
+ }
 }
-module.exports={authorize,decision,ready,agreement,run}
+module.exports={authorize,decision,ready,agreement,run,alreadyReserved,settle}

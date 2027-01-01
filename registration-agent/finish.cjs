@@ -29,7 +29,9 @@ async function submitOnce(s,authorize,reserve){
  s.sent=true
  await reserve()
  trusted(page)
- await next.click({timeout:5000})
+ s.checkpoint='continue'
+ await next.click({timeout:8000})
+ s.checkpoint='response'
 }
 async function readSuccess(s){
  const {page,draft,c,sponsorName}=s
@@ -55,6 +57,7 @@ async function finish(s,choose,persist=saveCompletedCard,limit=120000){
  const until=Date.now()+limit
  let asked=false
  while(Date.now()<until){
+  s.checkpoint='receipt'
   const success=await readSuccess(s)
   if(success){
    const {card,receipt}=success
@@ -63,13 +66,16 @@ async function finish(s,choose,persist=saveCompletedCard,limit=120000){
    try{const saved=await persist(s.ticket,receipt,card);stored=saved.code===entry.code&&saved.added===true}catch{}
    return {stage:'completed',code:entry.code,password:entry.password,activationStatus:'pending',stored}
   }
-  if(s.unrecognizedDialog)return {stage:'uncertain'}
+  s.checkpoint='dialog'
+  if(s.unrecognizedDialog)return {stage:'uncertain',reason:'dialog'}
   if(!s.confirmed&&await confirmDialog(s.page)){s.confirmed=true;continue}
+  s.checkpoint='afterReview'
   if(!asked&&(await afterReview(s.page)).stage==='purchase_choice'){
    asked=true
    const choice=await choose()
    if(choice==='skip'){
     trusted(s.page)
+    s.checkpoint='skip'
     const skip=s.page.getByRole('button',{name:/without (?:any )?(?:purchase|purchasing|shopping)|skip (?:the )?purchase|(?:بدون|دون) (?:ال)?شراء/i})
     if(await skip.count()!==1)throw Error('Manual selection required')
     await skip.click({timeout:4500})
@@ -77,6 +83,6 @@ async function finish(s,choose,persist=saveCompletedCard,limit=120000){
   }
   await s.page.waitForTimeout(650)
  }
- return {stage:'unknown'}
+ return {stage:'unknown',reason:'timeout'}
 }
 module.exports={submitOnce,finish,readSuccess,valid}

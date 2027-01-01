@@ -44,8 +44,10 @@ async function confirmDialog(page){
  if(!count)return false
  if(count!==1)throw Error('Ambiguous confirmation')
  const dialog=dialogs.first()
- const buttons=dialog.getByRole('button',{name:/^(?:OK|موافق)$/i})
- if(!confirmationText(await dialog.innerText())||await buttons.count()!==1||await dialog.locator('input:visible,select:visible,textarea:visible').count())throw Error('Unrecognized confirmation')
+ const buttons=dialog.getByRole('button',{name:/^(?:OK|موافق|Yes|نعم|Confirm|تأكيد|Continue|استمرار)$/i})
+ // Wait for an opening animation before evaluating the confirmation text.
+ await buttons.first().waitFor({state:'visible',timeout:2000}).catch(()=>{})
+ if(!confirmationText(await dialog.innerText({timeout:2200}))||await buttons.count()!==1||await dialog.locator('input:visible,select:visible,textarea:visible').count())throw Error('Unrecognized confirmation')
  if(!trusted(page))throw Error('Unexpected origin')
  await buttons.click({timeout:3000})
  return true

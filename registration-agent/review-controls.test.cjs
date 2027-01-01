@@ -43,7 +43,7 @@ test('native confirmation limited to one pending registration',async()=>{
 })
 test('never approve a purchase, even in a visible OK dialog',async()=>{
  let clicked=0
- const dialog={count:()=>1,first:()=>dialog,innerText:()=> 'Are you sure you want to continue?',getByRole:()=>({count:()=>1,click:()=>clicked++}),locator:()=>({count:()=>0})}
+ const dialog={count:()=>1,first:()=>dialog,innerText:()=> 'Are you sure you want to continue?',getByRole:()=>({first:()=>({waitFor:async()=>{}}),count:()=>1,click:()=>clicked++}),locator:()=>({count:()=>0})}
  const page={url,locator:()=>dialog}
  await confirmDialog(page)
  dialog.innerText=()=> 'Do you want to continue to purchase?'
@@ -68,5 +68,26 @@ test('hold for explicit consent when the official text is not machine-readable',
   assert.equal(res.stage,'expired')
   s.report.checks.sponsorNo='different'
   assert.equal((await run(s,'mock',()=>assert.fail(),()=>true)).liveBlocked,'fields')
+ }finally{global.fetch=saved}
+})
+test('protect pending and completed attempts without revealing applicant details',async()=>{
+ const {alreadyReserved,settle}=require('./mobile.cjs')
+ const saved=global.fetch
+ const hits=[]
+ global.fetch=async(url,options)=>{
+  hits.push([url,options.method,options.body])
+  return {ok:true,json:async()=>[{phase:'sending'}]}
+ }
+ try{
+  assert.equal(await alreadyReserved(' Test@example.com '),true)
+  assert.equal(await alreadyReserved('test@example.com'),true)
+  assert.equal(hits[0][0],hits[1][0])
+  assert(!hits[0][0].includes('example.com'))
+  await settle('mock?test=eq.mock','unknown')
+  assert.equal(hits[2][1],'PATCH')
+  assert.match(hits[2][0],/phase=eq.sending$/)
+  assert.deepEqual(JSON.parse(hits[2][2]),{phase:'uncertain'})
+  await settle('mock?test=eq.mock','completed')
+  assert.deepEqual(JSON.parse(hits[3][2]),{phase:'completed'})
  }finally{global.fetch=saved}
 })

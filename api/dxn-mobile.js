@@ -26,6 +26,10 @@ module.exports=async(req,res)=>{
  busy=true;next=Date.now()+45000
  let browser,stage='runtime',timer
  try{
+  // Avoid starting another DXN session for any unresolved or completed request.
+  const reserved=await bridge.alreadyReserved(c.email).catch(()=>null)
+  if(reserved===null)return res.status(503).json({stage:'auth_unavailable'})
+  if(reserved)return res.status(409).json({stage:'uncertain',reason:'existing'})
   const binary=(await import('@sparticuz/chromium')).default
   const {chromium}=require('playwright-core')
   stage='launch'
