@@ -1,6 +1,7 @@
 'use strict'
 const {createHmac,randomUUID,webcrypto}=require('node:crypto')
 const {valid,submitOnce,finish}=require('./finish.cjs')
+const {consentBox,acceptDeclaration,withConfirmation}=require('./review-controls.cjs')
 const table='dxn_mobile_completion'
 const secret=(process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY||'').trim()
 function tag(v){return createHmac('sha256',secret).update(v).digest('hex')}
@@ -40,7 +41,7 @@ async function agreement(page){
   const labels=[...root.querySelectorAll('label')].filter(e=>visible(e)&&consent.test(e.innerText))
   if(labels.length!==1)return ''
   const label=labels[0]
-  const heading=/^(?:(?:new\s+)?(?:dxn\s+)?(?:distributor|applicant|member|distributorship|registration|membership)(?:['’]s)?\s+)?(?:declaration(?:\s+(?:by|of)\s+(?:the\s+)?(?:applicant|distributor|member)|\s+(?:and|&)\s+(?:agreement|undertaking|consent))?|terms (?:and|&) conditions|إقرار(?: العضو| مقدم الطلب)?|الإقرار|الشروط والأحكام)\s*[:：*.-]*$/i
+  const heading=/^(?:[0-9]+[.)]\s*)?(?:(?:new\s+)?(?:dxn\s+)?(?:distributor|applicant|member|distributorship|registration|membership)(?:['’]s)?\s+)?(?:declaration(?:\s+(?:by|of)\s+(?:the\s+)?(?:applicant|distributor|member)|\s+(?:and|&)\s+(?:agreement|undertaking|consent))?|terms (?:and|&) conditions|إقرار(?: العضو| مقدم الطلب)?|الإقرار|الشروط والأحكام)\s*[:：*.-]*$/i
   const normalize=s=>s.replace(/[\u200b-\u200f\u061c]/g,'').replace(/[ \t]+/g,' ').trim()
   const raw=normalize(root.innerText)
   const matches=[...raw.matchAll(new RegExp(consent.source,'ig'))]
@@ -64,17 +65,15 @@ async function agreement(page){
 async function run(s,token,emit,closed){
  const {page,draft,report}=s
  if(!valid(report))return {...report,liveBlocked:'fields'}
- let terms=await agreement(page)
- for(let i=0;!terms&&i<4&&!closed();i++){
-  await page.waitForTimeout(500)
-  terms=await agreement(page)
- }
- if(!terms)return {...report,liveBlocked:'terms'}
+ if(!await consentBox(page,report.declaration))return {...report,liveBlocked:'control'}
+ // The operator confirms the declaration separately. Never infer approval from a field match.
+ const terms=await agreement(page)
+ const message=terms||'لم يُعرض النص الكامل هنا. لا تضع علامة الموافقة إلا إذا قرأت إقرار DXN ووافقت عليه بصفتك صاحب الطلب أو ممثله المخوّل.'
  const id=randomUUID(),owner_tag=owner(token,draft.sponsorNo),deadline=Date.now()+145000
  const filter=table+'?id=eq.'+id+'&owner_tag=eq.'+owner_tag
  await db(table+'?fingerprint=is.null&expires_at=lt.now','DELETE')
  await db(table,'POST',{id,owner_tag,phase:'review',expires_at:new Date(deadline).toISOString()})
- emit({...report,terms,id,sponsorName:s.sponsorName,stage:'awaiting_consent'})
+ emit({...report,terms:message,id,sponsorName:s.sponsorName,stage:'awaiting_consent'})
  let reserved=false
  try{
   while(Date.now()<deadline&&!closed()){
@@ -83,19 +82,16 @@ async function run(s,token,emit,closed){
    if(!row||row.phase==='cancelled')return {stage:'cancelled'}
    if(row.phase==='approved'){
     if(closed()||!await authorize(token,draft.sponsorNo)||!await ready()||terms!==await agreement(page))return {stage:'blocked'}
-    const label=page.locator('label:visible').filter({hasText:/I have read and agree to the above declaration/i})
-    if(await label.count()!==1)return {stage:'blocked'}
-    const control=await label.evaluateHandle(l=>l.control||l.querySelector('[role=checkbox],input[type=checkbox]')||document.getElementById(l.htmlFor))
-    const box=control.asElement()
-    if(!box||!await box.evaluate(e=>e.matches('input[type=checkbox],[role=checkbox]')&&!e.checked&&e.getAttribute('aria-checked')!=='true'))return {stage:'blocked'}
-    await box.click({timeout:3500})
-    await submitOnce(s,async()=>!closed()&&terms===await agreement(page),async()=>{
-     if(closed()||Date.now()>=deadline)throw Error()
-     const rows=await db(filter+'&phase=eq.approved&expires_at=gt.now','PATCH',{phase:'sending',fingerprint:tag('registration:'+s.c.email.trim().toLowerCase())})
-     if(rows.length!==1)throw Error()
-     reserved=true
+    await acceptDeclaration(page,report.declaration)
+    const result=await withConfirmation(s,async()=>{
+     await submitOnce(s,async()=>!closed()&&terms===await agreement(page),async()=>{
+      if(closed()||Date.now()>=deadline)throw Error()
+      const rows=await db(filter+'&phase=eq.approved&expires_at=gt.now','PATCH',{phase:'sending',fingerprint:tag('registration:'+s.c.email.trim().toLowerCase())})
+      if(rows.length!==1)throw Error()
+      reserved=true
+     })
+     return finish(s,async()=>'skip',undefined,30000)
     })
-    const result=await finish(s,async()=>'skip',undefined,20000)
     await db(filter,'PATCH',{phase:result.stage==='completed'?'completed':'uncertain'}).catch(()=>{})
     return result
    }

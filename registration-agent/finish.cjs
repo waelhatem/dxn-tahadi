@@ -1,6 +1,7 @@
 'use strict'
 const {inspectReview,afterReview}=require('./agent.cjs')
 const {saveCompletedCard}=require('./complete.cjs')
+const {confirmDialog,consentBox}=require('./review-controls.cjs')
 const origin='https://eworld.dxn2u.com'
 function valid(report){
  const keys='market sponsorNo sponsorName fullName birth gender nationality ic phone email en region city lang'.split(' ')
@@ -13,14 +14,13 @@ async function submitOnce(s,authorize,reserve){
  if(s.sent||!valid(s.report))throw Error('Review required')
  const {page,draft,c,sponsorName}=s
  trusted(page)
- const agreement=page.getByText(s.report.declaration,{exact:true}).filter({visible:true})
  const check=page.locator('label:visible').filter({hasText:/I (?:have read and )?agree|أوافق/i})
- const next=page.getByRole('button',{name:/^(Continue|Submit|Complete Registration|Confirm Registration|استمرار|إتمام التسجيل)$/i})
- if(await agreement.count()!==1||await check.count()!==1||await next.count()!==1)throw Error('Unexpected controls')
- const accepted=()=>check.evaluate(label=>{
-  const el=label.control||label.querySelector('input[type=checkbox],[role=checkbox]')||document.getElementById(label.htmlFor)
-  return !!el&&(el.checked===true||el.getAttribute('aria-checked')==='true')
- })
+ const next=page.getByRole('button',{name:/^(Continue|Submit|Complete Registration|Confirm Registration|استمرار|إتمام التسجيل|استمر|متابعة|موافق|OK)$/i})
+ if(await check.count()!==1||await next.count()!==1)throw Error('Unexpected controls')
+ const accepted=async()=>{
+  const box=await consentBox(page,s.report.declaration)
+  return !!box&&await box.isChecked()
+ }
  if(!await authorize()||!await accepted())throw Error('Approval missing')
  const fresh=await inspectReview(page,draft,sponsorName,c)
  if(!valid(fresh)||fresh.declaration!==s.report.declaration||JSON.stringify(fresh.checks)!==JSON.stringify(s.report.checks))throw Error('Changed review')
@@ -63,6 +63,8 @@ async function finish(s,choose,persist=saveCompletedCard,limit=120000){
    try{const saved=await persist(s.ticket,receipt,card);stored=saved.code===entry.code&&saved.added===true}catch{}
    return {stage:'completed',code:entry.code,password:entry.password,activationStatus:'pending',stored}
   }
+  if(s.unrecognizedDialog)return {stage:'uncertain'}
+  if(!s.confirmed&&await confirmDialog(s.page)){s.confirmed=true;continue}
   if(!asked&&(await afterReview(s.page)).stage==='purchase_choice'){
    asked=true
    const choice=await choose()

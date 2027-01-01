@@ -30,7 +30,8 @@ module.exports=async(req,res)=>{
   const {chromium}=require('playwright-core')
   stage='launch'
   browser=await chromium.launch({args:binary.args,executablePath:await binary.executablePath(),headless:true,timeout:12000})
-  timer=setTimeout(()=>browser.close().catch(()=>{}),38000)
+  // Vercel limit: 300s. Keep the browser alive through the 145s review and receipt check.
+  timer=setTimeout(()=>browser.close().catch(()=>{}),265000)
   const page=await browser.newPage({viewport:{width:1280,height:900},locale:'en-US',serviceWorkers:'block'})
   await page.route('**/*',route=>['image','media','font'].includes(route.request().resourceType())?route.abort():route.continue())
   page.setDefaultTimeout(11000)
