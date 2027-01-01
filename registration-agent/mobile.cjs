@@ -35,18 +35,40 @@ async function agreement(page){
  if(new URL(page.url()).origin!=='https://eworld.dxn2u.com')return ''
  return page.evaluate(()=>{
   const root=document.querySelector('main')||document.body
-  const lines=root.innerText.split('\n').map(s=>s.trim()).filter(Boolean)
-  const end=lines.findIndex(l=>/^I have read and agree to the above declaration/i.test(l))
-  const start=lines.findIndex(l=>/^(?:(?:distributor|applicant|member|distributorship|registration)(?:'s)?\s+)?(?:declaration|terms (?:and|&) conditions)\s*[:*]?$/i.test(l))
-  if(start<0||end<=start)return ''
-  const text=lines.slice(start,end).join('\n')
-  return text.length>=100&&text.length<60000&&!/password|sponsor code|passport no|[\w.+-]+@[\w.-]+|…/i.test(text)?text:''
+  const visible=e=>e.getClientRects().length&&getComputedStyle(e).visibility==='visible'
+  const consent=/I\s+have\s+read\s+and\s+agree\s+to\s+the\s+above\s+declaration/i
+  const labels=[...root.querySelectorAll('label')].filter(e=>visible(e)&&consent.test(e.innerText))
+  if(labels.length!==1)return ''
+  const label=labels[0]
+  const heading=/^(?:(?:new\s+)?(?:dxn\s+)?(?:distributor|applicant|member|distributorship|registration|membership)(?:['’]s)?\s+)?(?:declaration(?:\s+(?:by|of)\s+(?:the\s+)?(?:applicant|distributor|member)|\s+(?:and|&)\s+(?:agreement|undertaking|consent))?|terms (?:and|&) conditions|إقرار(?: العضو| مقدم الطلب)?|الإقرار|الشروط والأحكام)\s*[:：*.-]*$/i
+  const normalize=s=>s.replace(/[\u200b-\u200f\u061c]/g,'').replace(/[ \t]+/g,' ').trim()
+  const raw=normalize(root.innerText)
+  const matches=[...raw.matchAll(new RegExp(consent.source,'ig'))]
+  if(matches.length!==1)return ''
+  const lines=raw.slice(0,matches[0].index).split('\n').map(normalize).filter(Boolean)
+  const start=lines.findIndex(l=>heading.test(l))
+  const containers=[...root.querySelectorAll('textarea[readonly],textarea:disabled,[data-field="declaration"],[id*="declaration" i],[class~="declaration"],[aria-label*="declaration" i]')]
+   .filter(e=>visible(e)&&!e.contains(label)&&!label.contains(e)&&(e.compareDocumentPosition(label)&4)&&!e.matches('button,input,label'))
+  const bodies=[...new Set(containers.filter(e=>e.tagName!=='TEXTAREA'||(start>=0&&lines.length===start+1&&containers.length===1)||/declaration/i.test([e.name,e.id,e.className,e.getAttribute('aria-label'),e.dataset.field].join(' '))).map(e=>normalize(e.tagName==='TEXTAREA'?e.value:e.innerText)).filter(t=>t.length>=100))]
+  if(bodies.length>1)return ''
+  let text=start<0?'':lines.slice(start).join('\n')
+  if(bodies.length){
+   const body=bodies[0]
+   if(!text||heading.test(text))text=[text,body].filter(Boolean).join('\n')
+   else if(!text.replace(/\s+/g,' ').includes(body.replace(/\s+/g,' ')))return ''
+  }
+  if(!text||text.length>=60000||/password|sponsor code|passport no|full name\s*:|mobile no\s*:|[\w.+-]+@[\w.-]+|…|\.{3}\s*$|read more|show more|loading|عرض المزيد/i.test(text))return ''
+  return text.split('\n').filter(l=>!heading.test(l)).join(' ').trim().length>=100?text:''
  })
 }
 async function run(s,token,emit,closed){
  const {page,draft,report}=s
  if(!valid(report))return {...report,liveBlocked:'fields'}
- const terms=await agreement(page)
+ let terms=await agreement(page)
+ for(let i=0;!terms&&i<4&&!closed();i++){
+  await page.waitForTimeout(500)
+  terms=await agreement(page)
+ }
  if(!terms)return {...report,liveBlocked:'terms'}
  const id=randomUUID(),owner_tag=owner(token,draft.sponsorNo),deadline=Date.now()+145000
  const filter=table+'?id=eq.'+id+'&owner_tag=eq.'+owner_tag
