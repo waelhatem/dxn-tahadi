@@ -49,28 +49,30 @@ async function selectNationality(page,raw){
 }
 
 function addressLines(text,caps=[30,30,30]){
- const parts=text.trim().split(/\s*[,،]\s*/).filter(Boolean)
- const groups=parts.length<=3?parts:[parts.slice(0,-2).join(', '),...parts.slice(-2)]
- if(groups.every((s,i)=>s.length<=caps[i]))return groups
- const words=parts.join(', ').split(/\s+/)
- let best=null,score=-1
- function split(start,rows,points){
-  if(start===words.length){
-   if(points>score){best=rows;score=points}
-   return
+ const words=text.trim().split(/\s+/).filter(Boolean)
+ // Prefer the fewest lines, then a break at a comma. Never truncate.
+ for(let count=1;count<=Math.min(3,caps.length);count++){
+  function fit(start,row){
+   const rest=words.slice(start).join(' ')
+   if(rest.length<=caps[row])return [rest]
+   if(row+1>=count)return null
+   const cuts=[]
+   for(let i=start+1;i<words.length;i++){
+    const raw=words.slice(start,i).join(' ')
+    const line=raw.replace(/[,،]$/,'')
+    if(line.length>caps[row])break
+    if(line)cuts.push({i,line,comma:raw!==line})
+   }
+   for(const cut of cuts.sort((a,b)=>b.comma-a.comma||b.i-a.i)){
+    const tail=fit(cut.i,row+1)
+    if(tail)return [cut.line,...tail]
+   }
+   return null
   }
-  if(rows.length>=caps.length)return
-  let line=''
-  for(let j=start;j<words.length;j++){
-   line+=(line?' ':'')+words[j]
-   const comma=line.endsWith(',')
-   const part=comma?line.slice(0,-1):line
-   if(part.length>caps[rows.length])break
-   split(j+1,[...rows,part],points+(comma?100:0)+1)
-  }
+  const result=fit(0,0)
+  if(result)return result
  }
- split(0,[],0)
- return best
+ return null
 }
 async function writeAddress(page,text,verify=false){
  guard(page)
