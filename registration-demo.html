@@ -222,48 +222,59 @@ function placeKey(s){
  return alias?norm(latin[alias]):key
 }
 function addressLines(text,caps=[30,30,30]){
- const parts=text.trim().split(/\s*[,،]\s*/).filter(Boolean)
- const groups=parts.length<=3?parts:[parts.slice(0,-2).join(', '),...parts.slice(-2)]
- if(groups.every((s,i)=>s.length<=caps[i]))return groups
- const words=parts.join(', ').split(/\s+/)
- let best=null,score=-1
- function split(start,rows,points){
-  if(start===words.length){
-   if(points>score){best=rows;score=points}
-   return
+ const words=text.trim().split(/\s+/).filter(Boolean)
+ // Prefer the fewest lines, then a break at a comma. Never truncate.
+ for(let count=1;count<=Math.min(3,caps.length);count++){
+  function fit(start,row){
+   const rest=words.slice(start).join(' ')
+   if(rest.length<=caps[row])return [rest]
+   if(row+1>=count)return null
+   const cuts=[]
+   for(let i=start+1;i<words.length;i++){
+    const raw=words.slice(start,i).join(' ')
+    const line=raw.replace(/[,،]$/,'')
+    if(line.length>caps[row])break
+    if(line)cuts.push({i,line,comma:raw!==line})
+   }
+   for(const cut of cuts.sort((a,b)=>b.comma-a.comma||b.i-a.i)){
+    const tail=fit(cut.i,row+1)
+    if(tail)return [cut.line,...tail]
+   }
+   return null
   }
-  if(rows.length>=caps.length)return
-  let line=''
-  for(let j=start;j<words.length;j++){
-   line+=(line?' ':'')+words[j]
-   const comma=line.endsWith(',')
-   const part=comma?line.slice(0,-1):line
-   if(part.length>caps[rows.length])break
-   split(j+1,[...rows,part],points+(comma?100:0)+1)
-  }
+  const result=fit(0,0)
+  if(result)return result
  }
- split(0,[],0)
- return best
+ return null
 }
 const addressBoxes=[1,2,3].map(n=>$('#line'+n))
+let manualAddress=false
 function previewLines(){
+ if(manualAddress)return
  const parts=addressLines(a.en.value)||[a.en.value]
  addressBoxes.forEach((box,i)=>box.value=parts[i]||'')
 }
 for(const box of addressBoxes)box.addEventListener('input',()=>{
+ manualAddress=true
  a.en.value=addressBoxes.map(x=>x.value.trim()).filter(Boolean).join(', ')
 })
-function composeAddress(address,area,city){
- const parts=address.split(/[,،\n]+/).map(s=>s.trim()).filter(Boolean)
- const places=[area,city].map(placeKey).filter(Boolean)
- const seen=new Set()
- return [...parts,area.trim(),city.trim()].filter(Boolean).filter(s=>{
-  const key=placeKey(s)
-  if(!places.includes(key))return true
-  if(seen.has(key))return false
-  seen.add(key)
-  return true
- }).map(s=>khasib(s)?'Abu Al Khaseeb':convert(s)).join(', ')
+function composeAddress(address,area,city,province=''){
+ const key=s=>placeKey(s).replace(/^hamah$/,'hama')
+ const places=[area,city,...province.split(' – ')].map(key).filter(Boolean)
+ const seen=new Set(),result=[]
+ for(const part of [...address.split(/[,،;؛\n]+/),area,city]){
+  const value=part.trim()
+  if(!value)continue
+  const k=key(value)
+  if(places.includes(k)&&seen.has(k))continue
+  result.push(khasib(value)?'Abu Al Khaseeb':convert(value))
+  const words=value.split(/\s+/)
+  for(let i=0;i<words.length;i++){
+   const suffix=key(words.slice(i).join(' '))
+   if(places.includes(suffix))seen.add(suffix)
+  }
+ }
+ return result.join(', ')
 }
 function convert(s){return s.replace(/[ًٌٍَُِّْـ]/g,'').replace(/أبو الخصيب|ابو الخصيب|أبي الخصيب/g,'Abu Al Khaseeb').replace(/المربد\s+الجديد/g,'Al Mirbad Al Jadeed').replace(/حي\s+([ء-ي]+)(?=[،,\s]|$)/g,(all,n)=>latin[n]?latin[n]+' District':all).replace(/حي\s+الحسين(?=[،,\s]|$)/g,'Al Hussein District').replace(/[٠-٩۰-۹]/g,c=>c.charCodeAt(0)%16).replace(/،/g,',').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[ء-ي]+/g,w=>latin[w]||[...w].map(c=>sounds[alphabet.indexOf(c)]||'').join('').replace(/^./,c=>c.toUpperCase()))}
 let i=0,sy=false,oldZip=''
@@ -448,8 +459,8 @@ f.oninput=({target:t})=>{
  if(t===a.zip){cancelLookup();$('#zipAlert').hidden=true}
  if(t===a.market||t===a.residence)country()
  if(['residence','region','province','city','area'].includes(t.name)||(t.name==='address'&&nation()==='IQ'&&!a.area.value.trim()))locate()
- if(t===a.city||t===a.address||t===a.area){
- a.en.value=composeAddress(a.address.value,a.area.value,a.city.value);a.en.setCustomValidity('')
+ if(!manualAddress&&(t===a.city||t===a.address||t===a.area)){
+ a.en.value=composeAddress(a.address.value,a.area.value,a.city.value,sy?a.province.value:a.region.value);a.en.setCustomValidity('')
 
  }
 }
@@ -558,7 +569,7 @@ function show(){
   if(dial&&!a.phone.value)a.phone.value='+'+dial
   $('#dialHelp').textContent=dial?'مفتاح '+a.residence.value+' هو ‎+'+dial+'‎. أكمل الرقم بصيغته الدولية.':'تعذر تحديد مفتاح بلد الإقامة.'
  }
- if(k==='en')previewLines()
+ if(k==='en'){previewLines();if(manualAddress)out.textContent='احتفظنا بتعديلاتك. تأكد من أن العنوان الإنجليزي يطابق بياناتك الحالية.'}
  if(k==='zip')checkZip()
  if(k==='area')suggest()
  if(required.has(k))out.textContent='طلب موقع DXN استكمال هذا الحقل.'
@@ -578,7 +589,7 @@ function reset(){
  serial++;busy=false;btn.disabled=back.disabled=agree.disabled=false;returnReview=false
  if(steps.includes('latinName'))steps.splice(steps.indexOf('latinName'),1)
  nameSource=''
- f.reset();required.clear();for(const el of f.elements)el.setCustomValidity('')
+ manualAddress=false;f.reset();required.clear();for(const el of f.elements)el.setCustomValidity('')
  a.birth.value='';country();locate();i=0;summary.replaceChildren();show()
 }
 function openDxnDraft(){reset();d.showModal()}
