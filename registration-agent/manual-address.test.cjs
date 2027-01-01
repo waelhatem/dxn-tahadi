@@ -1,0 +1,28 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),test=require('node:test')
+const h=fs.readFileSync(__dirname+'/../registration-demo.html','utf8')
+const agent=fs.readFileSync(__dirname+'/agent.cjs','utf8')
+const setup=h.split('\n').filter(s=>/^(const (provinces|latin|alphabet|sounds|khasib)=|provinces.forEach\(p=>\{|function (convert|norm)\()/.test(s)).join('\n')
+const a={en:{value:''}},boxes=[{}, {}, {}].map(()=>({addEventListener(_,fn){this.edit=fn}}))
+const {composeAddress,previewLines,addressLines}=Function('a','$',setup+'\n'+h.slice(h.indexOf('function placeKey'),h.indexOf('function convert('))+'\nreturn {composeAddress,previewLines,addressLines}')(a,id=>boxes[Number(id.slice(-1))-1])
+test('localities and manual edits',()=>{
+ assert.equal(composeAddress('Swei حماة','Hama','حماة','Hama – حماة'),'Swei Hama')
+ assert.equal(composeAddress('أبو الخصيب','أبو الخصيب','Abu Al Khaseeb'),'Abu Al Khaseeb')
+ assert.equal(composeAddress('Street 7','North','Paris'),'Street 7, North, Paris')
+ a.en.value='A Long Street Address Near Bay, Hama'
+ previewLines()
+ assert.equal(boxes[1].value,'Hama')
+ boxes[1].value=''
+ boxes[1].edit()
+ previewLines()
+ assert.equal(a.en.value,'A Long Street Address Near Bay')
+ assert.equal(boxes[1].value,'')
+ assert.match(h,/if\(!manualAddress&&/)
+})
+test('same shortest lossless layout for preview and worker',()=>{
+ assert.equal(agent.match(/function addressLines[\s\S]*?\n}/)[0],addressLines.toString())
+ assert.deepEqual(addressLines('A Long Street Address Near Park, Hama'),['A Long Street Address Near','Park, Hama'])
+ assert.deepEqual(addressLines('Road, Hama'),['Road, Hama'])
+ assert.deepEqual(addressLines('Road, Hama',[4,4,5]),['Road','Hama'])
+ assert.deepEqual(addressLines('Road Hama West',[4,4,4]),['Road','Hama','West'])
+ assert.equal(addressLines('Road Hama West Lane',[4,4,4]),null)
+})
